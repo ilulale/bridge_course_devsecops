@@ -8,7 +8,7 @@ order: 1
 ## One repository per group
 
 - Form groups of three or four.
-- Fork the starter repository, or clone it and push to one shared group repository.
+- Fork the [starter repository](https://github.com/ilulale/bridge_course_devsecops), or clone it and push to one shared group repository.
 - Add every member as a collaborator with write access.
 - Clone the shared repository on each machine.
 
