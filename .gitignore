@@ -17,3 +17,7 @@ dist/
 .omp/
 .opencode/
 opencode.jsonc
+
+# Private notes
+STACK.md
+lessons/_lesson_planning.md

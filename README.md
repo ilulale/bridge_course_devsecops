@@ -4,7 +4,7 @@ Lesson server for a three-day DevSecOps bridge course. The app serves course les
 
 ## Status
 
-Early scaffold. Working today: lesson loading and rendering, the reader controls, and the test suite. CI, Docker, Kubernetes manifests, and the planted security labs are planned and described in [STACK.md](STACK.md), not built yet.
+Early scaffold. Working today: lesson loading and rendering, the reader controls, and the test suite. CI, Docker, Kubernetes manifests, and the planted security labs are planned, not built yet.
 
 ## Requirements
 
@@ -41,7 +41,6 @@ src/            server, lesson loader, routes
 views/          EJS templates
 public/         CSS, browser scripts, fonts
 test/           bun tests
-STACK.md        stack decisions and planned pipeline
 ```
 
 Lesson files follow `NN-slug.md` with optional YAML frontmatter, documented in `lessons/_lesson_planning.md`.
