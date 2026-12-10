@@ -29,14 +29,14 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
 <nav class="lesson-nav" aria-label="Lesson navigation">
   <% if (previous) { %>
   <a class="lesson-nav-item previous" href="/lessons/<%= previous.slug %>">
-    <span class="nav-label"><i data-lucide="arrow-left"></i>Previous</span>
-    <span class="nav-title"><%= previous.title %></span>
+    <i data-lucide="arrow-left"></i>
+    <span class="nav-text"><span class="nav-label">Previous</span> <span class="nav-title"><%= previous.title %></span></span>
   </a>
   <% } else { %><span></span><% } %>
   <% if (nextLesson) { %>
   <a class="lesson-nav-item next" href="/lessons/<%= nextLesson.slug %>">
-    <span class="nav-label">Next<i data-lucide="arrow-right"></i></span>
-    <span class="nav-title"><%= nextLesson.title %></span>
+    <span class="nav-text"><span class="nav-label">Next</span> <span class="nav-title"><%= nextLesson.title %></span></span>
+    <i data-lucide="arrow-right"></i>
   </a>
   <% } %>
 </nav>

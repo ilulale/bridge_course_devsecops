@@ -506,3 +506,62 @@ if (codeTargets.length && finePointer) {
     }
   });
 }
+
+const navItems = [...document.querySelectorAll(".lesson-nav-item")];
+
+if (navItems.length && finePointer) {
+  let nx = 0;
+  let ny = 0;
+  let hasPointer = false;
+  let navFrame = 0;
+
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+
+  function revealNav() {
+    navFrame = 0;
+    if (!hasPointer) return;
+    for (const item of navItems) {
+      const rect = item.getBoundingClientRect();
+      const dx = Math.max(rect.left - nx, 0, nx - rect.right);
+      const dy = Math.max(rect.top - ny, 0, ny - rect.bottom);
+      const distance = Math.hypot(dx, dy);
+      const reveal = clamp(1 - (distance - 24) / 160);
+      const icon = item.querySelector("svg");
+      if (icon) {
+        const direction = item.classList.contains("next") ? 1 : -1;
+        icon.style.opacity = reveal.toFixed(3);
+        icon.style.transform = `translateX(${(direction * (1 - reveal) * 4).toFixed(1)}px)`;
+      }
+      item.classList.toggle("near", reveal > 0.3);
+    }
+  }
+
+  function queueNav() {
+    if (navFrame) return;
+    navFrame = requestAnimationFrame(revealNav);
+  }
+
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    nx = event.clientX;
+    ny = event.clientY;
+    hasPointer = true;
+    queueNav();
+  }, { passive: true });
+
+  addEventListener("scroll", () => {
+    if (hasPointer) queueNav();
+  }, { passive: true });
+
+  document.addEventListener("pointerleave", () => {
+    hasPointer = false;
+    for (const item of navItems) {
+      const icon = item.querySelector("svg");
+      if (icon) {
+        icon.style.opacity = "0";
+        icon.style.transform = "none";
+      }
+      item.classList.remove("near");
+    }
+  });
+}
