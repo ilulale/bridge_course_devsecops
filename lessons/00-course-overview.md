@@ -16,6 +16,13 @@ order: 0
 - The shift is about who runs the check and when it runs.
 - The check runs in CI, on the pull request, before anyone reviews the code.
 
+### Ownership and timing
+
+- Security reviews in a traditional SDLC and in early DevOps setups sit at the end of a cycle or on a schedule separate from pull requests.
+- Late discovery forces context switches across authors, reviewers, and security staff after the code is written or packaged.
+- Checks on every commit and pull request catch defects while the change is still small.
+- Automated feedback before human review keeps reviewers focused on logic and design.
+
 ## Shift left
 
 - Found at the commit, a flaw is a one-line diff.
@@ -23,6 +30,19 @@ order: 0
 - Security gates keep the fix on the left side of that curve.
 - A gate that only prints a warning is a notification.
 - A gate must fail the build.
+
+### Gate enforcement
+
+- A warning in a log still allows a pull request to merge.
+- A non-zero exit code stops the workflow and blocks the merge until the issue is resolved.
+- Clear failure conditions work better than noisy low-severity alerts.
+- Useful conditions include exposed credentials, unsafe code patterns, and high or critical vulnerabilities.
+
+### Concrete flaw examples
+
+- **Hardcoded secrets.** Committing a literal API key, token, or credential exposes the value even if a later commit deletes the line.
+- **Unsafe code patterns.** Building SQL by string concatenation or evaluating untrusted input with `eval()` introduces injection or execution flaws.
+- **Vulnerable dependencies and base images.** Outdated packages in manifests or unpatched OS packages in base images carry known CVEs.
 
 ## What gets built
 
@@ -34,10 +54,9 @@ order: 0
 
 ## How grading works
 
-| Criterion | Points | What earns them |
-|---|---|---|
-| CI/CD automation | 25 | Clean workflow YAML, correct triggers, tests, caching, automated image push |
-| Security gate integration | 25 | Gitleaks, Semgrep, and Trivy fail the build on findings, not just log them |
-| End-to-end walkthrough | 25 | Commit to merge explained clearly, every group member speaks |
-| Remediation and defense | 25 | A failed run, its root cause, the exact fix, and correct answers to questions |
-
+| Criterion | Points | What earns them | Sample defense topics |
+|---|---|---|---|
+| CI/CD automation | 25 | Clean workflow YAML, correct triggers, tests, caching, automated image push | Why pushes happen only on `main` and not on pull requests, and how `GITHUB_TOKEN` authenticates to `ghcr.io` |
+| Security gate integration | 25 | Gitleaks, Semgrep, and Trivy fail the build on findings, not just log them | What happens on a `CRITICAL` CVE in Trivy and why scanning occurs before pushing to the registry |
+| End-to-end walkthrough | 25 | Commit to merge explained clearly, every group member speaks | The step-by-step flow from opening a pull request against `main` through checks, scans, build, and approval |
+| Remediation and defense | 25 | A failed run, its root cause, the exact fix, and correct answers to questions | Differences between SAST and SCA, and why deleting a secret in a new commit still leaves it exposed |
