@@ -14,5 +14,29 @@
 </article>
 <nav><a href="/lessons">All lessons</a></nav>
 </main>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div id="progress-bar"></div>
+</div>
+<script>
+(() => {
+  const box = document.getElementById("progress");
+  const bar = document.getElementById("progress-bar");
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const percent = max > 0 ? Math.min(100, (scrollY / max) * 100) : 0;
+    bar.style.width = percent + "%";
+    box.setAttribute("aria-valuenow", Math.round(percent));
+  };
+  addEventListener("scroll", () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  }, { passive: true });
+  addEventListener("resize", update);
+  update();
+})();
+</script>
 </body>
 </html>
