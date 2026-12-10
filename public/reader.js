@@ -5,6 +5,7 @@ const { animate, stagger } = window.Motion ?? {};
 const toggle = document.getElementById("reader-toggle");
 const menu = document.getElementById("reader-menu");
 const themeButton = document.getElementById("theme-toggle");
+const sizeButton = document.getElementById("size-toggle");
 const copyButton = document.getElementById("copy-markdown");
 
 const icons = () => window.lucide?.createIcons();
@@ -26,10 +27,20 @@ function paintTheme() {
   const icon = themeButton.querySelector("svg");
   if (icon && animate && !reduce) {
     animate(icon, { rotate: [-90, 0], scale: [0.6, 1], opacity: [0, 1] }, {
-      duration: 0.3,
-      ease: [0.16, 1, 0.3, 1],
+      duration: 0.2,
+      ease: [0.2, 0, 0, 1],
     });
   }
+}
+
+function currentSize() {
+  return root.dataset.size === "compact" ? "compact" : "comfortable";
+}
+
+function paintSize() {
+  const label = currentSize() === "compact" ? "Switch to comfortable text" : "Switch to compact text";
+  sizeButton.setAttribute("aria-label", label);
+  sizeButton.title = label;
 }
 
 function paintCopy(icon, label) {
@@ -49,23 +60,26 @@ function setOpen(next) {
       menu.hidden = true;
       return;
     }
-    animate(menu, { opacity: [1, 0], scale: [1, 0.94], y: [0, 6] }, { duration: 0.16, ease: "easeIn" });
+    animate(menu, { opacity: [1, 0], scale: [1, 0.94], y: [0, 6] }, {
+      duration: 0.15,
+      ease: [0.3, 0, 1, 1],
+    });
     setTimeout(() => {
       if (!open) menu.hidden = true;
-    }, 160);
+    }, 150);
     return;
   }
 
   menu.hidden = false;
   if (!animate || reduce) return;
   animate(menu, { opacity: [0, 1], scale: [0.92, 1], y: [8, 0] }, {
-    duration: 0.22,
-    ease: [0.16, 1, 0.3, 1],
+    duration: 0.2,
+    ease: [0.2, 0, 0, 1],
   });
   animate([...menu.children], { opacity: [0, 1], y: [6, 0] }, {
-    duration: 0.25,
+    duration: 0.2,
     delay: stagger(0.04),
-    ease: "easeOut",
+    ease: [0.2, 0, 0, 1],
   });
 }
 
@@ -116,7 +130,16 @@ themeButton.addEventListener("click", () => {
 
   root.classList.add("theme-switching");
   update();
-  setTimeout(() => root.classList.remove("theme-switching"), 300);
+  setTimeout(() => root.classList.remove("theme-switching"), 200);
+});
+
+sizeButton.addEventListener("click", () => {
+  const next = currentSize() === "compact" ? "comfortable" : "compact";
+  root.dataset.size = next;
+  try {
+    localStorage.setItem("size", next);
+  } catch {}
+  paintSize();
 });
 
 copyButton.addEventListener("click", async () => {
@@ -135,6 +158,7 @@ copyButton.addEventListener("click", async () => {
 });
 
 paintTheme();
+paintSize();
 paintCopy("copy", "Copy page as Markdown");
 
 const header = document.getElementById("lesson-header");
@@ -150,7 +174,7 @@ if (crumb) {
   titlePart.textContent = pageTitle;
   crumb.append(titlePart);
 
-  const ease = [0.16, 1, 0.3, 1];
+  const ease = [0.2, 0, 0, 1];
   const timers = new WeakMap();
   let sectionText = null;
   let subText = null;
@@ -181,7 +205,7 @@ if (crumb) {
         opacity: [0, 1],
         y: [10, 0],
         filter: ["blur(4px)", "blur(0px)"],
-      }, { duration: 0.24, ease });
+      }, { duration: 0.2, ease });
     };
     if (span.textContent && animate && !reduce) {
       animate(span, {
@@ -208,7 +232,7 @@ if (crumb) {
     }, { duration: 0.15, ease: "easeIn" });
     setTimeout(() => {
       for (const node of nodes) node.remove();
-    }, 160);
+    }, 150);
   }
 
   let hoverY = null;

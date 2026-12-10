@@ -9,6 +9,8 @@
 try {
   const theme = localStorage.getItem("theme");
   if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+  const size = localStorage.getItem("size");
+  if (size === "compact" || size === "comfortable") document.documentElement.dataset.size = size;
 } catch {}
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
 </script>
@@ -26,6 +28,9 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
 
 <div class="fab" id="reader">
   <div class="fab-menu" id="reader-menu" hidden>
+    <button type="button" class="fab-action" id="size-toggle" aria-label="Switch to compact text" title="Switch to compact text">
+      <i data-lucide="type"></i>
+    </button>
     <button type="button" class="fab-action" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
       <i data-lucide="moon"></i>
     </button>
