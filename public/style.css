@@ -96,9 +96,15 @@ header .back:hover { color: var(--accent); background: var(--code); }
   margin-bottom: 24px;
   padding: 12px 0;
   background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
   border-bottom: 1px solid transparent;
 }
-.lesson-page header.is-stuck { border-bottom-color: var(--line); }
+.lesson-page header.is-stuck {
+  border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--fg) 8%, transparent);
+}
 .crumb {
   flex: 1;
   min-width: 0;
