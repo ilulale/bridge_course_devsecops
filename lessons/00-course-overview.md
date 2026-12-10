@@ -43,9 +43,6 @@ Every stage runs on the same starter app. The app is the constant. The pipeline 
 | End-to-end walkthrough | 25 | Commit to merge explained clearly, every group member speaks |
 | Remediation and defense | 25 | A failed run, its root cause, the exact fix, and correct answers to questions |
 
-- The security gate row is the one groups lose.
-- A scan job with `exit-code: 0` or no threshold produces a green pipeline and zero points for that row.
-
 ## The starter repository is deliberately broken
 
 - A hardcoded credential in source.
