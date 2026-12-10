@@ -23,6 +23,13 @@ function paintTheme() {
   themeButton.setAttribute("aria-label", label);
   themeButton.title = label;
   icons();
+  const icon = themeButton.querySelector("svg");
+  if (icon && animate && !reduce) {
+    animate(icon, { rotate: [-90, 0], scale: [0.6, 1], opacity: [0, 1] }, {
+      duration: 0.3,
+      ease: [0.16, 1, 0.3, 1],
+    });
+  }
 }
 
 function paintCopy(icon, label) {
@@ -94,11 +101,22 @@ document.addEventListener("pointerdown", (event) => {
 
 themeButton.addEventListener("click", () => {
   const next = currentTheme() === "dark" ? "light" : "dark";
-  root.dataset.theme = next;
-  try {
-    localStorage.setItem("theme", next);
-  } catch {}
-  paintTheme();
+  const update = () => {
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem("theme", next);
+    } catch {}
+    paintTheme();
+  };
+
+  if (!reduce && typeof document.startViewTransition === "function") {
+    document.startViewTransition(update);
+    return;
+  }
+
+  root.classList.add("theme-switching");
+  update();
+  setTimeout(() => root.classList.remove("theme-switching"), 300);
 });
 
 copyButton.addEventListener("click", async () => {

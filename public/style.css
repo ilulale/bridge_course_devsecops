@@ -152,3 +152,21 @@ nav { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 @media print {
   .fab { display: none; }
 }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+  animation-timing-function: ease;
+}
+html.theme-switching body,
+html.theme-switching header a,
+html.theme-switching a,
+html.theme-switching code,
+html.theme-switching pre,
+html.theme-switching table,
+html.theme-switching th,
+html.theme-switching td,
+html.theme-switching .fab-toggle,
+html.theme-switching .fab-action {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
