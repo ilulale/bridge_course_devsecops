@@ -10,14 +10,19 @@
 <header><a href="/">DevSecOps Course</a></header>
 <main>
 <h1>Lessons</h1>
-<ul class="lessons">
-<% for (const lesson of lessons) { %>
+<ol class="lessons">
+<% lessons.forEach((lesson, index) => { %>
   <li>
-    <a href="/lessons/<%= lesson.slug %>"><%= lesson.title %></a>
-    <% if (lesson.summary) { %><p><%= lesson.summary %></p><% } %>
+    <a href="/lessons/<%= lesson.slug %>">
+      <span class="number" aria-hidden="true"><%= String(index + 1).padStart(2, "0") %></span>
+      <span class="entry">
+        <strong><%= lesson.title %></strong>
+        <% if (lesson.summary) { %><span class="summary"><%= lesson.summary %></span><% } %>
+      </span>
+    </a>
   </li>
-<% } %>
-</ul>
+<% }) %>
+</ol>
 </main>
 </body>
 </html>

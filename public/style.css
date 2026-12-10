@@ -49,10 +49,29 @@ pre code { background: none; padding: 0; }
 table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-weight: 600; }
-.lessons { list-style: none; padding: 0; }
-.lessons li { padding: 12px 0; border-bottom: 1px solid var(--line); }
-.lessons a { font-weight: 600; text-decoration: none; }
-.lessons p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.lessons { list-style: none; padding: 0; margin: 0; }
+.lessons li { border-bottom: 1px solid var(--line); }
+.lessons a {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  padding: 18px 4px;
+  text-decoration: none;
+  color: inherit;
+}
+.lessons a:hover .entry strong { color: var(--accent); }
+.lessons .number {
+  flex: none;
+  min-width: 2ch;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.lessons .entry { display: flex; flex-direction: column; gap: 4px; }
+.lessons .entry strong { font-size: 17px; font-weight: 600; }
+.lessons .summary { color: var(--muted); font-size: 14px; }
 nav { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 #progress {
   position: fixed;
