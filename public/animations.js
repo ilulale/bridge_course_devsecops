@@ -13,6 +13,15 @@ if (!window.Motion) {
     });
   }
 
+  const nav = document.querySelector(".lesson-nav");
+  if (nav) {
+    animate(nav, { opacity: [0, 1], y: [12, 0] }, {
+      duration: 0.2,
+      delay: 0.15,
+      ease,
+    });
+  }
+
   const article = document.querySelector(".lesson");
   if (article) {
     animate([...article.children], { opacity: [0, 1], y: [12, 0] }, {

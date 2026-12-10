@@ -29,9 +29,14 @@ lessons.get("/lessons/:slug/raw", async (req, res, next) => {
 lessons.get("/lessons/:slug", async (req, res, next) => {
   try {
     const all = await getLessons();
-    const lesson = all.find((item) => item.slug === req.params.slug);
-    if (!lesson) return res.status(404).render("not-found", { slug: req.params.slug });
-    res.render("lesson", { lesson, lessons: all });
+    const index = all.findIndex((item) => item.slug === req.params.slug);
+    if (index === -1) return res.status(404).render("not-found", { slug: req.params.slug });
+    res.render("lesson", {
+      lesson: all[index],
+      lessons: all,
+      previous: all[index - 1] ?? null,
+      nextLesson: all[index + 1] ?? null,
+    });
   } catch (err) {
     next(err);
   }

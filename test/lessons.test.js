@@ -121,6 +121,18 @@ test("serves a lesson by slug", async () => {
   expect(html).toContain("<h2>");
 });
 
+test("links to the neighbouring lessons", async () => {
+  const first = await (await fetch(`${base}/lessons/course-overview`)).text();
+  expect(first).toContain('class="lesson-nav"');
+  expect(first).toContain('href="/lessons/git-workflows"');
+  expect(first).not.toContain('class="lesson-nav-item previous"');
+
+  const second = await (await fetch(`${base}/lessons/git-workflows`)).text();
+  expect(second).toContain('class="lesson-nav-item previous"');
+  expect(second).toContain('href="/lessons/course-overview"');
+  expect(second).not.toContain('class="lesson-nav-item next"');
+});
+
 test("returns 404 for an unknown slug", async () => {
   const res = await fetch(`${base}/lessons/nope`);
   expect(res.status).toBe(404);
