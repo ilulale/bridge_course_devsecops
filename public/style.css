@@ -467,7 +467,10 @@ html.theme-switching .crumb-part {
 .code-block {
   position: relative;
   margin: 16px 0 24px;
+  transition: transform 120ms ease-out;
 }
+.code-block:hover { transform: scale(1.006); }
+.code-block:hover pre { border-color: color-mix(in srgb, var(--primary) 45%, var(--outline-variant)); }
 .code-block pre { margin: 0; }
 .hljs { background: transparent; color: inherit; }
 .hljs-comment,
@@ -560,4 +563,13 @@ html.theme-switching .crumb-part {
     opacity: 1;
     transform: none;
   }
+}
+
+@keyframes code-border-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent); }
+  40% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 40%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent); }
+}
+.code-block.is-copied pre {
+  animation: code-border-pulse 450ms ease-out;
 }

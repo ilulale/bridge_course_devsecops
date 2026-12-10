@@ -431,6 +431,8 @@ for (const pre of codeBlocks) {
       .replace(/\r\n?/g, "\n")
       .replace(/\n+$/, "");
     const copied = await copyText(code);
+    wrap.classList.remove("is-copied");
+    void wrap.offsetWidth;
     wrap.classList.add("is-copied");
     if (animate && !reduce) {
       animate(button, { scale: [1, 0.88, 1] }, { duration: 0.24, ease: "easeOut" });
