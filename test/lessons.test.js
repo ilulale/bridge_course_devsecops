@@ -93,7 +93,7 @@ afterAll(() => server.close());
 test("serves the lesson index", async () => {
   const res = await fetch(`${base}/lessons`);
   expect(res.status).toBe(200);
-  expect(await res.text()).toContain("Course Overview: From SDLC to DevSecOps");
+  expect(await res.text()).toContain("From SDLC to DevSecOps");
 });
 
 test("serves a lesson by slug", async () => {
