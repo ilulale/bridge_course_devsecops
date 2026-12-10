@@ -211,8 +211,10 @@ if (crumb) {
     }, 160);
   }
 
-  function renderCrumb() {
-    const offset = (header?.offsetHeight ?? 0) + 32;
+  let hoverY = null;
+
+  function renderCrumb(anchorY) {
+    const offset = anchorY ?? ((header?.offsetHeight ?? 0) + 32);
     let section = null;
     let sub = null;
 
@@ -267,12 +269,31 @@ if (crumb) {
     if (crumbFrame) return;
     crumbFrame = requestAnimationFrame(() => {
       crumbFrame = 0;
-      renderCrumb();
+      renderCrumb(hoverY);
     });
   }
 
-  addEventListener("scroll", queueCrumb, { passive: true });
-  addEventListener("resize", queueCrumb);
+  addEventListener("scroll", () => {
+    hoverY = null;
+    queueCrumb();
+  }, { passive: true });
+
+  addEventListener("resize", () => queueCrumb());
+
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || !article) return;
+    const rect = article.getBoundingClientRect();
+    const inside = event.clientX >= rect.left && event.clientX <= rect.right
+      && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    hoverY = inside ? event.clientY : null;
+    queueCrumb();
+  }, { passive: true });
+
+  document.addEventListener("pointerleave", () => {
+    hoverY = null;
+    queueCrumb();
+  });
+
   renderCrumb();
 }
 
