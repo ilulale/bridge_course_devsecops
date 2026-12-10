@@ -32,8 +32,6 @@ order: 0
 | Day 2 | CI/CD with GitHub Actions | Dependency caching and a build that runs only on pull requests. Tagged pushes on `main`. Secrets, a production environment, and a manual approval gate. |
 | Day 3 | Security gates | Gitleaks for secrets. Semgrep for source patterns. Trivy for dependencies and the image. Remediation of every finding and a live end-to-end demonstration. |
 
-Every stage runs on the same starter app. The app is the constant. The pipeline around it is what you are learning.
-
 ## How grading works
 
 | Criterion | Points | What earns them |

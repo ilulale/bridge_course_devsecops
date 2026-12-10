@@ -3,6 +3,8 @@ When creating a lesson ensure that you adhere to the following
 - Have complete sentences no emdashes or semi colons.
 - Stop refering to the course , until specifically instructed to
 - Prefer bullet points over long paragraphs
+- Do not write meta commentary. Do not describe the lesson, the exercise, or what the reader is learning.
+- State facts about the subject. Do not add reflective or concluding sentences about why the material matters.
 
 ## Heading rules
 - Exactly one H1, at the top of the body. It must match the frontmatter title exactly.
