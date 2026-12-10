@@ -24,11 +24,11 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
 
 <div class="fab" id="reader">
   <div class="fab-menu" id="reader-menu" hidden>
-    <button type="button" class="fab-action" id="theme-toggle">
-      <i data-lucide="moon"></i><span>Dark mode</span>
+    <button type="button" class="fab-action" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <i data-lucide="moon"></i>
     </button>
-    <button type="button" class="fab-action" id="copy-markdown">
-      <i data-lucide="copy"></i><span>Copy as Markdown</span>
+    <button type="button" class="fab-action" id="copy-markdown" aria-label="Copy page as Markdown" title="Copy page as Markdown">
+      <i data-lucide="copy"></i>
     </button>
   </div>
   <button type="button" class="fab-toggle" id="reader-toggle" aria-expanded="false" aria-controls="reader-menu" aria-label="Reader options">

@@ -18,12 +18,17 @@ function currentTheme() {
 
 function paintTheme() {
   const dark = currentTheme() === "dark";
-  themeButton.innerHTML = `<i data-lucide="${dark ? "sun" : "moon"}"></i><span>${dark ? "Light mode" : "Dark mode"}</span>`;
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  themeButton.innerHTML = `<i data-lucide="${dark ? "sun" : "moon"}"></i>`;
+  themeButton.setAttribute("aria-label", label);
+  themeButton.title = label;
   icons();
 }
 
-function paintCopy(icon, text) {
-  copyButton.innerHTML = `<i data-lucide="${icon}"></i><span>${text}</span>`;
+function paintCopy(icon, label) {
+  copyButton.innerHTML = `<i data-lucide="${icon}"></i>`;
+  copyButton.setAttribute("aria-label", label);
+  copyButton.title = label;
   icons();
 }
 
@@ -108,8 +113,8 @@ copyButton.addEventListener("click", async () => {
     paintCopy("x", "Copy failed");
   }
   copyButton.disabled = false;
-  copyTimer = setTimeout(() => paintCopy("copy", "Copy as Markdown"), 1600);
+  copyTimer = setTimeout(() => paintCopy("copy", "Copy page as Markdown"), 1600);
 });
 
 paintTheme();
-paintCopy("copy", "Copy as Markdown");
+paintCopy("copy", "Copy page as Markdown");
