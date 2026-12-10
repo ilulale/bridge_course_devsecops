@@ -46,15 +46,6 @@ STACK.md        stack decisions and planned pipeline
 
 Lesson files follow `NN-slug.md` with optional YAML frontmatter, documented in `lessons/_lesson_planning.md`.
 
-## Intentional vulnerabilities
-
-This repository is deliberately flawed so security gates have something to catch.
-
-- `lodash@4.17.20` is pinned with known CVEs.
-- More flaws are added with the Day 3 labs.
-
-Do not deploy it publicly. Do not copy the vulnerable dependency into real projects.
-
 ## License
 
 MIT. See [LICENSE](LICENSE).
