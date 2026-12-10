@@ -212,7 +212,7 @@ if (crumb) {
   }
 
   function renderCrumb() {
-    const offset = (header?.offsetHeight ?? 0) + 8;
+    const offset = (header?.offsetHeight ?? 0) + 32;
     let section = null;
     let sub = null;
 
