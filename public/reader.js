@@ -394,7 +394,9 @@ for (const pre of codeBlocks) {
   let timer;
   button.addEventListener("click", async () => {
     clearTimeout(timer);
-    const code = pre.querySelector("code")?.textContent ?? "";
+    const code = (pre.querySelector("code")?.textContent ?? "")
+      .replace(/\r\n?/g, "\n")
+      .replace(/\n+$/, "");
     const copied = await copyText(code);
     button.innerHTML = `<i data-lucide="${copied ? "check" : "x"}"></i>`;
     icons();
