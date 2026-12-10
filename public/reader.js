@@ -136,3 +136,42 @@ copyButton.addEventListener("click", async () => {
 
 paintTheme();
 paintCopy("copy", "Copy page as Markdown");
+
+const header = document.getElementById("lesson-header");
+const crumb = document.getElementById("crumb");
+const article = document.querySelector(".lesson");
+const pageTitle = article?.querySelector("h1")?.textContent.trim() ?? "";
+const sections = article ? [...article.querySelectorAll("h2, h3")] : [];
+
+let crumbFrame = 0;
+
+function renderCrumb() {
+  crumbFrame = 0;
+  const offset = (header?.offsetHeight ?? 0) + 8;
+  let section = null;
+  let label = pageTitle;
+
+  for (const heading of sections) {
+    if (heading.getBoundingClientRect().top > offset) break;
+    if (heading.tagName === "H2") {
+      section = heading.textContent.trim();
+      label = section;
+    } else if (section) {
+      label = `${section} > ${heading.textContent.trim()}`;
+    }
+  }
+
+  crumb.textContent = label;
+  header?.classList.toggle("is-stuck", scrollY > 0);
+}
+
+function queueCrumb() {
+  if (crumbFrame) return;
+  crumbFrame = requestAnimationFrame(renderCrumb);
+}
+
+if (crumb) {
+  addEventListener("scroll", queueCrumb, { passive: true });
+  addEventListener("resize", queueCrumb);
+  renderCrumb();
+}

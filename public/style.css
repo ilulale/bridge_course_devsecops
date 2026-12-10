@@ -52,6 +52,25 @@ header .back {
 }
 header .back svg { width: 20px; height: 20px; }
 header .back:hover { color: var(--accent); background: var(--code); }
+.lesson-page header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin-bottom: 24px;
+  padding: 12px 0;
+  background: var(--bg);
+  border-bottom: 1px solid transparent;
+}
+.lesson-page header.is-stuck { border-bottom-color: var(--line); }
+.crumb {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 a { color: var(--accent); }
 h1, h2, h3 { line-height: 1.3; }
 h1 { font-size: 24px; }
@@ -179,7 +198,8 @@ html.theme-switching table,
 html.theme-switching th,
 html.theme-switching td,
 html.theme-switching .fab-toggle,
-html.theme-switching .fab-action {
+html.theme-switching .fab-action,
+html.theme-switching .lesson-page header {
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 .lesson-page {
