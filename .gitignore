@@ -9,3 +9,6 @@ coverage/
 dist/
 *.log
 .DS_Store
+
+# Source schedule, not distributed
+3-Day DevSecOps Bridge Course Schedule.xlsx
