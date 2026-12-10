@@ -499,6 +499,7 @@ html.theme-switching .crumb-part {
 
 .code-copy {
   position: absolute;
+  overflow: visible;
   top: 8px;
   right: 8px;
   width: 28px;
@@ -515,6 +516,13 @@ html.theme-switching .crumb-part {
   transition: opacity 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
 }
 .code-copy svg { width: 14px; height: 14px; }
+.code-ripple {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--primary);
+  border-radius: 9999px;
+  pointer-events: none;
+}
 .code-block:hover .code-copy,
 .code-copy:focus-visible,
 .code-block.is-copied .code-copy { opacity: 1; }

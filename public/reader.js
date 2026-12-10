@@ -433,7 +433,15 @@ for (const pre of codeBlocks) {
     const copied = await copyText(code);
     wrap.classList.add("is-copied");
     if (animate && !reduce) {
-      animate(button, { scale: [1, 1.2, 1] }, { duration: 0.35, ease: "easeOut" });
+      animate(button, { scale: [1, 0.88, 1] }, { duration: 0.24, ease: "easeOut" });
+      const ring = document.createElement("span");
+      ring.className = "code-ripple";
+      button.append(ring);
+      animate(ring, { scale: [0.7, 1.9], opacity: [0.8, 0] }, {
+        duration: 0.45,
+        ease: [0.2, 0, 0, 1],
+      });
+      setTimeout(() => ring.remove(), 500);
     }
     button.setAttribute("aria-label", copied ? "Copied" : "Copy failed");
     button.title = copied ? "Copied" : "Copy failed";
