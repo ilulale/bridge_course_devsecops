@@ -24,7 +24,7 @@ order: 0
 - A gate that only prints a warning is a notification.
 - A gate must fail the build.
 
-## What you build
+## What gets built
 
 - Day 1, source control and containers.
   - Branching, pull requests, and a protected `main`.
@@ -42,7 +42,7 @@ order: 0
 
 Every stage runs on the same starter app. The app is the constant. The pipeline around it is what you are learning.
 
-## How you are graded
+## How grading works
 
 | Criterion | Points | What earns them |
 |---|---|---|
@@ -66,11 +66,3 @@ Each flaw exists so a gate has something to catch.
 - Do not fix a flaw before the lab that scans for it.
 - The failing run is your evidence in the final demonstration.
 - Removing the flaw early destroys that evidence.
-
-## Your first task
-
-- Form groups of three or four.
-- Fork or clone the starter repository into one shared group repository.
-- Confirm every member can push a branch to it.
-
-The next lab starts with your first feature branch and pull request.
