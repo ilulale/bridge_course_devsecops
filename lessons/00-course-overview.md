@@ -28,9 +28,9 @@ order: 0
 
 | Day | Focus | Work |
 |---|---|---|
-| Day 1 | Source control and containers | Branching, pull requests, and a protected `main`. A clean Dockerfile with a pinned base image and a non-root user. A first image pushed to `ghcr.io`. |
-| Day 2 | CI/CD with GitHub Actions | Dependency caching and a build that runs only on pull requests. Tagged pushes on `main`. Secrets, a production environment, and a manual approval gate. |
-| Day 3 | Security gates | Gitleaks for secrets. Semgrep for source patterns. Trivy for dependencies and the image. Remediation of every finding and a live end-to-end demonstration. |
+| 1 | Source control and containers | Branching, pull requests, and a protected `main`. A clean Dockerfile with a pinned base image and a non-root user. A first image pushed to `ghcr.io`. |
+| 2 | CI/CD with GitHub Actions | Dependency caching and a build that runs only on pull requests. Tagged pushes on `main`. Secrets, a production environment, and a manual approval gate. |
+| 3 | Security gates | Gitleaks for secrets. Semgrep for source patterns. Trivy for dependencies and the image. Remediation of every finding and a live end-to-end demonstration. |
 
 ## How grading works
 
