@@ -26,19 +26,11 @@ order: 0
 
 ## What gets built
 
-- Day 1, source control and containers.
-  - Branching, pull requests, and a protected `main`.
-  - A clean Dockerfile with a pinned base image and a non-root user.
-  - A first image pushed to `ghcr.io`.
-- Day 2, CI/CD with GitHub Actions.
-  - Dependency caching and a build that runs only on pull requests.
-  - Tagged pushes on `main`.
-  - Secrets, a production environment, and a manual approval gate.
-- Day 3, security gates.
-  - Gitleaks for secrets.
-  - Semgrep for source patterns.
-  - Trivy for dependencies and the image.
-  - Remediation of every finding and a live end-to-end demonstration.
+| Day | Focus | Work |
+|---|---|---|
+| Day 1 | Source control and containers | Branching, pull requests, and a protected `main`. A clean Dockerfile with a pinned base image and a non-root user. A first image pushed to `ghcr.io`. |
+| Day 2 | CI/CD with GitHub Actions | Dependency caching and a build that runs only on pull requests. Tagged pushes on `main`. Secrets, a production environment, and a manual approval gate. |
+| Day 3 | Security gates | Gitleaks for secrets. Semgrep for source patterns. Trivy for dependencies and the image. Remediation of every finding and a live end-to-end demonstration. |
 
 Every stage runs on the same starter app. The app is the constant. The pipeline around it is what you are learning.
 
