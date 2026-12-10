@@ -33,13 +33,20 @@ docker image inspect oven/bun:1-alpine --format '{{.Size}}'
 
 ## Pinning
 
-- A tag such as `1-alpine` points at a digest today and can move later.
-- A digest reference fixes the exact content.
+- A tag such as `1-alpine` floats across Bun minor releases.
+- A version tag such as `1.4.5-alpine` fixes the Bun version and the Alpine line.
+- Version tags stay readable in the Dockerfile and narrow the change surface.
+- A digest reference fixes the exact content, even if the tag is republished.
+- Use a version tag for normal builds and a digest when the build must be byte-identical.
+
+```dockerfile
+FROM oven/bun:1.4.5-alpine
+```
 
 ```bash
-docker image inspect oven/bun:1-alpine --format '{{index .RepoDigests 0}}'
+docker image inspect oven/bun:1.4.5-alpine --format '{{index .RepoDigests 0}}'
 ```
 
 ```dockerfile
-FROM oven/bun:1-alpine@sha256:<digest>
+FROM oven/bun:1.4.5-alpine@sha256:<digest>
 ```
