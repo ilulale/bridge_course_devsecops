@@ -26,30 +26,11 @@ order: 0
 
 ## What gets built
 
-- **1** Source control and containers.
-  - Create a feature branch for each change.
-  - Open a pull request and request a peer review.
-  - Protect `main` so it requires a review and blocks direct pushes.
-  - Write a Dockerfile with a pinned base image.
-  - Run the container as a non-root user.
-  - Build the image locally and test the endpoints.
-  - Push the tagged image to `ghcr.io`.
-- **2** CI/CD with GitHub Actions.
-  - Add a workflow that runs the linter and the unit tests.
-  - Cache dependencies between workflow runs.
-  - Build the image on every pull request without pushing it.
-  - Push a tagged image only on merges to `main`.
-  - Store credentials in repository secrets.
-  - Create a production environment with required reviewers.
-  - Require the CI and build jobs before a merge.
-- **3** Security gates.
-  - Run Gitleaks on every pull request.
-  - Run Semgrep with the language security rulesets.
-  - Run Trivy against the dependencies and the built image.
-  - Fail the build on critical findings.
-  - Remove the hardcoded credential.
-  - Replace the vulnerable SQL query with a parameterized query.
-  - Patch the base image and the vulnerable dependencies.
+| Day | Focus | Work |
+|---|---|---|
+| 1 | Source control and containers | • Create a feature branch for each change. • Open a pull request and request a peer review. • Protect `main` so it requires a review and blocks direct pushes. • Write a Dockerfile with a pinned base image. • Run the container as a non-root user. • Build the image locally and test the endpoints. • Push the tagged image to `ghcr.io`. |
+| 2 | CI/CD with GitHub Actions | • Add a workflow that runs the linter and the unit tests. • Cache dependencies between workflow runs. • Build the image on every pull request without pushing it. • Push a tagged image only on merges to `main`. • Store credentials in repository secrets. • Create a production environment with required reviewers. • Require the CI and build jobs before a merge. |
+| 3 | Security gates | • Run Gitleaks on every pull request. • Run Semgrep with the language security rulesets. • Run Trivy against the dependencies and the built image. • Fail the build on critical findings. • Remove the hardcoded credential. • Replace the vulnerable SQL query with a parameterized query. • Patch the base image and the vulnerable dependencies. |
 
 ## How grading works
 
