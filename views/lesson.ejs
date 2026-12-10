@@ -14,12 +14,14 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
 </script>
 </head>
 <body>
-<header><a href="/">DevSecOps Course</a></header>
+<header>
+  <a class="back" href="/lessons" aria-label="Back to lessons" title="Back to lessons"><i data-lucide="arrow-left"></i></a>
+  <a class="brand" href="/">DevSecOps Course</a>
+</header>
 <main>
 <article class="lesson">
 <%- lesson.html %>
 </article>
-<nav><a href="/lessons">All lessons</a></nav>
 </main>
 
 <div class="fab" id="reader">

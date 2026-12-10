@@ -37,8 +37,21 @@ body {
   color: var(--fg);
   background: var(--bg);
 }
-header { margin-bottom: 32px; }
+header {
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 header a { color: var(--muted); text-decoration: none; font-size: 14px; }
+header .back {
+  display: inline-flex;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--fg);
+}
+header .back svg { width: 20px; height: 20px; }
+header .back:hover { color: var(--accent); background: var(--code); }
 a { color: var(--accent); }
 h1, h2, h3 { line-height: 1.3; }
 h1 { font-size: 24px; }
@@ -83,7 +96,6 @@ th { font-weight: 600; }
 .lessons .entry { display: flex; flex-direction: column; gap: 4px; }
 .lessons .entry strong { font-size: 17px; font-weight: 600; }
 .lessons .summary { color: var(--muted); font-size: 14px; }
-nav { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 #progress {
   position: fixed;
   inset: auto 0 0 0;
