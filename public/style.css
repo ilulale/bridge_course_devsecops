@@ -170,3 +170,9 @@ html.theme-switching .fab-toggle,
 html.theme-switching .fab-action {
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
+.lesson-page {
+  scrollbar-width: none;
+}
+.lesson-page::-webkit-scrollbar {
+  display: none;
+}
