@@ -548,3 +548,26 @@ html.theme-switching .crumb-part {
     transform: none;
   }
 }
+
+.external-link { cursor: pointer; }
+.external-link.near { cursor: alias; }
+.external-mark {
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: -2px;
+  color: var(--primary);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
+}
+.external-mark svg { width: 14px; height: 14px; }
+.external-link:focus-visible .external-mark {
+  opacity: 1 !important;
+  transform: none !important;
+}
+@media (hover: none), (pointer: coarse) {
+  .external-mark {
+    opacity: 1;
+    transform: none;
+  }
+}

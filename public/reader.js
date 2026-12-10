@@ -488,3 +488,74 @@ if (codeTargets.length && finePointer) {
     }
   });
 }
+
+const externalTargets = [];
+
+for (const link of document.querySelectorAll(".lesson a[href]")) {
+  let url;
+  try {
+    url = new URL(link.href);
+  } catch {
+    continue;
+  }
+  if (url.origin === location.origin) continue;
+  if (link.querySelector(".external-mark")) continue;
+
+  link.classList.add("external-link");
+  const mark = document.createElement("span");
+  mark.className = "external-mark";
+  mark.innerHTML = '<i data-lucide="arrow-up-right"></i>';
+  link.append(mark);
+  externalTargets.push({ link, mark });
+}
+if (externalTargets.length) icons();
+
+if (externalTargets.length && finePointer) {
+  let ex = 0;
+  let ey = 0;
+  let hasPointer = false;
+  let externalFrame = 0;
+
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+
+  function revealExternal() {
+    externalFrame = 0;
+    if (!hasPointer) return;
+    for (const { link, mark } of externalTargets) {
+      const rect = link.getBoundingClientRect();
+      const dx = Math.max(rect.left - ex, 0, ex - rect.right);
+      const dy = Math.max(rect.top - ey, 0, ey - rect.bottom);
+      const distance = Math.hypot(dx, dy);
+      const reveal = clamp(1 - (distance - 24) / 120);
+      mark.style.opacity = reveal.toFixed(3);
+      mark.style.transform = `translateX(${((reveal - 1) * 4).toFixed(1)}px)`;
+      link.classList.toggle("near", reveal > 0.4);
+    }
+  }
+
+  function queueExternal() {
+    if (externalFrame) return;
+    externalFrame = requestAnimationFrame(revealExternal);
+  }
+
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    ex = event.clientX;
+    ey = event.clientY;
+    hasPointer = true;
+    queueExternal();
+  }, { passive: true });
+
+  addEventListener("scroll", () => {
+    if (hasPointer) queueExternal();
+  }, { passive: true });
+
+  document.addEventListener("pointerleave", () => {
+    hasPointer = false;
+    for (const { link, mark } of externalTargets) {
+      mark.style.opacity = "0";
+      mark.style.transform = "translateX(-4px)";
+      link.classList.remove("near");
+    }
+  });
+}
