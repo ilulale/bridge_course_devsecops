@@ -6,13 +6,13 @@ Purpose: one small service to practice DevSecOps on. Serve lessons as HTML. Hold
 
 | Layer | Pick | Why |
 |---|---|---|
-| Runtime | Node.js 26 LTS (`node:26-alpine`) | One toolchain for app, tests, and scripts. Dec 2026 Active LTS. |
+| Runtime | Bun 1.4 (`oven/bun:1-alpine`) | One toolchain for app, tests, and scripts. Dec 2026 stable release. |
 | Framework | Express 5 | Server-rendered. No JS build step. Every HTTP concept visible in code. |
 | Templates | EJS 7 | Plain HTML plus `<%= %>`. No client bundle. |
 | Lessons | Markdown files rendered with `marked` 18 | Write lesson, reload, done. |
-| DB | SQLite via built-in `node:sqlite` | File DB, zero services, zero native deps. |
-| Tests | `node --test` | Built in. No jest, no ts-jest, no config. |
-| Container | Multi-stage Alpine, non-root | ~60 MB compressed. Trivy has something real to scan. |
+| DB | SQLite via built-in `bun:sqlite` | File DB, zero services, zero native deps. |
+| Tests | `bun test` | Built in. No jest, no ts-jest, no config. |
+| Container | Multi-stage Alpine, non-root | Small image. Trivy has something real to scan. |
 | Local run | `docker compose` | App + optional nginx proxy. One command. |
 | Deploy target | Raw k8s manifests under `deploy/k8s/` | kubectl, kubeconform, Trivy config, kubesec all work. |
 
@@ -26,7 +26,7 @@ Single process. Server-rendered pages. JSON API under `/api`. SQLite file in `da
 app/
   src/
     server.js          # express app, listen
-    db.js              # node:sqlite open + migrate
+    db.js              # bun:sqlite open + migrate
     seed.js            # lessons rows
     routes/
       lessons.js       # list, detail, search
@@ -36,7 +36,7 @@ app/
     views/*.ejs
     public/style.css
   lessons/*.md         # one file per lesson
-  test/*.test.js       # node --test
+  test/*.test.js       # bun test
   package.json
 Dockerfile             # hardened
 Dockerfile.vulnerable  # old base, root user (scanning lab)
@@ -52,13 +52,13 @@ Measure, do not assume. Targets for a warm cache:
 
 | Step | Target |
 |---|---|
-| `npm ci` | under 5 s |
-| `node src/server.js` to ready | under 300 ms |
+| `bun install --frozen-lockfile` | under 1 s |
+| `bun src/server.js` to ready | under 300 ms |
 | `docker build` with cache | under 15 s |
 | `docker compose up` to serving | under 2 s |
-| `node --test` | under 2 s |
+| `bun test` | under 2 s |
 
-No bundler. No watcher daemon. `node --watch src/server.js` for dev.
+No bundler. No watcher daemon. `bun --watch src/server.js` for dev.
 
 ## Minimal Runtime
 
@@ -66,12 +66,12 @@ No bundler. No watcher daemon. `node --watch src/server.js` for dev.
 {
   "name": "lesson-server",
   "type": "module",
-  "engines": { "node": ">=24" },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "seed": "node src/seed.js",
-    "test": "node --test"
+    "start": "bun src/server.js",
+    "dev": "bun --watch src/server.js",
+    "seed": "bun src/seed.js",
+    "test": "bun test",
+    "audit": "bun audit"
   },
   "dependencies": {
     "ejs": "^7",
@@ -82,35 +82,36 @@ No bundler. No watcher daemon. `node --watch src/server.js` for dev.
 }
 ```
 
-`lodash@4.17.20` is pinned on purpose. OSV-Scanner and `npm audit` flag it. Put the fix in a `fix/` branch, not main.
+`lodash@4.17.20` is pinned on purpose. `bun audit` and OSV-Scanner flag it. Commit `bun.lock`: OSV-Scanner and Trivy both parse it. Put the fix in a `fix/` branch, not main.
 
-`node:sqlite` needs Node 22.5+. If the chosen Node 26 tag still marks it experimental, accept the warning or swap to `better-sqlite3` on `node:26-bookworm-slim`. Do not switch to Postgres for the core path.
+`bun:sqlite` ships in the runtime. No native module, no build tools, no experimental flag. Do not switch to Postgres for the core path.
 
 ## Dockerfile
 
 Multi-stage, prod deps only, non-root, explicit port.
 
 ```dockerfile
-FROM node:26-alpine AS deps
+FROM oven/bun:1-alpine AS deps
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
 
-FROM node:26-alpine
-RUN addgroup -S app && adduser -S app -G app
+FROM oven/bun:1-alpine
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY package.json ./
+COPY package.json bun.lock ./
 COPY src ./src
 COPY lessons ./lessons
 COPY views ./views
 COPY public ./public
-USER app
+USER bun
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
 HEALTHCHECK CMD wget -qO- http://127.0.0.1:3000/health || exit 1
-CMD ["node", "src/server.js"]
+CMD ["bun", "src/server.js"]
 ```
+
+`oven/bun` ships a non-root `bun` user. Verify the tag still does before relying on it. No `bun install` at runtime: deps come from the builder stage.
 
 ## Compose
 
@@ -139,7 +140,7 @@ Keep every defect small, isolated, and documented in `labs/`. Baseline branch is
 | `/login` | Hardcoded JWT secret | Gitleaks, Semgrep |
 | `/download?file=` | Path traversal | Semgrep |
 | `/redirect?next=` | Open redirect | ZAP |
-| `package.json` | Vulnerable lodash | OSV-Scanner, npm audit |
+| `package.json` | Vulnerable lodash | OSV-Scanner, bun audit |
 | `Dockerfile.vulnerable` | Old base, root user | Trivy |
 | `deploy/k8s/*.yaml` | `latest` tag, no limits, privileged | Trivy config, kubesec |
 | `.env.example` | Fake AWS key canary | Gitleaks |
@@ -154,7 +155,7 @@ The stack must feed the pipeline. It does:
 | Stage | Tool | Needs from stack |
 |---|---|---|
 | SAST | Semgrep | Real source, no minified bundle |
-| SCA | OSV-Scanner / npm audit | `package-lock.json` |
+| SCA | bun audit, OSV-Scanner | `bun.lock` |
 | Secrets | Gitleaks | Committed `.env` canary |
 | Build | docker/buildx | Dockerfile |
 | Image scan | Trivy | Real image |
@@ -163,7 +164,7 @@ The stack must feed the pipeline. It does:
 | DAST | ZAP baseline | Running URL, login flow |
 | IaC scan | Trivy config, Checkov | k8s YAML |
 | Policy | Conftest / OPA | Manifest + policy files |
-| Tests | `node --test` | No framework setup |
+| Tests | `bun test` | No framework setup |
 
 Static tools work on the repo alone. DAST needs a running instance: `docker compose up -d` inside CI, wait on `/health`, run ZAP, tear down.
 
@@ -172,7 +173,7 @@ Static tools work on the repo alone. DAST needs a running instance: `docker comp
 | Option | Reject reason |
 |---|---|
 | Next.js / React SSR | 20-60 s build, large image, hides HTTP basics |
-| Python FastAPI | Fine, but pip/venv cold start is slower and more brittle than `npm ci` |
+| Python FastAPI | Fine, but pip/venv cold start is slower and more brittle than `bun install --frozen-lockfile` |
 | Go single binary | Instant boot, but thin dependency graph weakens SCA lessons |
 | Java Spring | Slow build, slow boot, heavy image |
 | Postgres core | Extra container and healthcheck for no lesson gain early |
