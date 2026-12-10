@@ -143,80 +143,83 @@ const article = document.querySelector(".lesson");
 const pageTitle = article?.querySelector("h1")?.textContent.trim() ?? "";
 const sections = article ? [...article.querySelectorAll("h2, h3")] : [];
 
-let crumbFrame = 0;
+if (crumb) {
+  crumb.textContent = "";
+  const titlePart = document.createElement("span");
+  titlePart.className = "crumb-part crumb-title";
+  titlePart.textContent = pageTitle;
+  crumb.append(titlePart);
 
-function renderCrumb() {
-  crumbFrame = 0;
-  const offset = (header?.offsetHeight ?? 0) + 8;
-  let section = null;
-  let label = pageTitle;
+  let sectionText = null;
+  let subText = null;
+  let sectionNodes = [];
+  let subNodes = [];
 
-  for (const heading of sections) {
-    if (heading.getBoundingClientRect().top > offset) break;
-    if (heading.tagName === "H2") {
-      section = heading.textContent.trim();
-      label = section;
-    } else if (section) {
-      label = `${section} > ${heading.textContent.trim()}`;
+  const ease = [0.16, 1, 0.3, 1];
+
+  function part(text) {
+    const separator = document.createElement("span");
+    separator.className = "crumb-sep";
+    separator.textContent = ">";
+    const span = document.createElement("span");
+    span.className = "crumb-part";
+    span.textContent = text;
+    if (animate && !reduce) {
+      animate(span, { opacity: [0, 1], x: [-6, 0] }, { duration: 0.22, ease });
     }
+    return [separator, span];
   }
 
-  crumb.textContent = label;
-  header?.classList.toggle("is-stuck", scrollY > 0);
-}
+  function drop(nodes) {
+    for (const node of nodes) node.remove();
+  }
 
-function queueCrumb() {
-  if (crumbFrame) return;
-  crumbFrame = requestAnimationFrame(renderCrumb);
-}
+  function renderCrumb() {
+    const offset = (header?.offsetHeight ?? 0) + 8;
+    let section = null;
+    let sub = null;
 
-if (crumb) {
+    for (const heading of sections) {
+      if (heading.getBoundingClientRect().top > offset) break;
+      if (heading.tagName === "H2") {
+        section = heading.textContent.trim();
+        sub = null;
+      } else if (section) {
+        sub = heading.textContent.trim();
+      }
+    }
+
+    if (section !== sectionText) {
+      drop(subNodes);
+      drop(sectionNodes);
+      subNodes = [];
+      subText = null;
+      sectionText = section;
+      sectionNodes = section ? part(section) : [];
+      if (sectionNodes.length) crumb.append(...sectionNodes);
+    }
+
+    if (sub !== subText) {
+      drop(subNodes);
+      subText = sub;
+      subNodes = sub ? part(sub) : [];
+      if (subNodes.length) crumb.append(...subNodes);
+    }
+
+    header?.classList.toggle("is-stuck", scrollY > 0);
+  }
+
+  let crumbFrame = 0;
+
+  function queueCrumb() {
+    if (crumbFrame) return;
+    crumbFrame = requestAnimationFrame(() => {
+      crumbFrame = 0;
+      renderCrumb();
+    });
+  }
+
   addEventListener("scroll", queueCrumb, { passive: true });
   addEventListener("resize", queueCrumb);
   renderCrumb();
-}
-
-const back = document.querySelector("header .back");
-const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-if (back && finePointer) {
-  let pointerX = 0;
-  let pointerY = 0;
-  let hasPointer = false;
-  let revealFrame = 0;
-
-  const clamp = (value) => Math.min(1, Math.max(0, value));
-
-  function revealBack() {
-    revealFrame = 0;
-    if (!hasPointer) return;
-    const rect = back.getBoundingClientRect();
-    const distance = Math.hypot(pointerX - (rect.left + rect.width / 2), pointerY - (rect.top + rect.height / 2));
-    const reveal = clamp(1 - (distance - 32) / 188);
-    back.style.opacity = reveal.toFixed(3);
-    back.style.transform = `translateX(${((reveal - 1) * 6).toFixed(1)}px) scale(${(0.9 + reveal * 0.1).toFixed(3)})`;
-  }
-
-  function queueReveal() {
-    if (revealFrame) return;
-    revealFrame = requestAnimationFrame(revealBack);
-  }
-
-  addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse") return;
-    pointerX = event.clientX;
-    pointerY = event.clientY;
-    hasPointer = true;
-    queueReveal();
-  }, { passive: true });
-
-  addEventListener("scroll", () => {
-    if (hasPointer) queueReveal();
-  }, { passive: true });
-
-  document.addEventListener("pointerleave", () => {
-    hasPointer = false;
-    back.style.opacity = "0";
-    back.style.transform = "translateX(-6px) scale(0.9)";
-  });
 }
