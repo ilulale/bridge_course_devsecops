@@ -138,6 +138,25 @@ test("links to the neighbouring lessons", async () => {
   expect(last).not.toContain('class="lesson-nav-item next"');
 });
 
+test("serves case studies and links them from lesson 2", async () => {
+  const lesson = await (await fetch(`${base}/lessons/containers-and-images`)).text();
+  expect(lesson).toContain('href="/cases/base-image"');
+  expect(lesson).toContain('href="/cases/runtime-hardening"');
+
+  const page = await fetch(`${base}/cases/base-image`);
+  expect(page.status).toBe(200);
+  const html = await page.text();
+  expect(html).toContain("Base image size: Debian and Alpine");
+  expect(html).toContain("116,777,687");
+
+  const raw = await fetch(`${base}/cases/base-image/raw`);
+  expect(raw.status).toBe(200);
+  expect(raw.headers.get("content-type")).toContain("text/markdown");
+  expect((await raw.text()).startsWith("---\n")).toBe(true);
+
+  expect((await fetch(`${base}/cases/nope`)).status).toBe(404);
+});
+
 test("returns 404 for an unknown slug", async () => {
   const res = await fetch(`${base}/lessons/nope`);
   expect(res.status).toBe(404);

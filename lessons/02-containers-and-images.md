@@ -87,13 +87,13 @@ docker pull oven/bun:1-alpine
 
 ## Writing a clean Dockerfile
 
-- Start from a pinned base image. A floating tag can change under the build.
-- Install only production dependencies in the final image.
-- Use a multi-stage build to keep build tools out of the runtime image.
-- Copy dependency manifests before source code so the install layer stays cached.
-- Run the process as a non-root user.
-- Declare the listening port and add a health check.
-- Keep one process per container.
+- Start from a [pinned base image](/cases/base-image). A floating tag can change under the build.
+- Install only [production dependencies](/cases/production-dependencies) in the final image.
+- Use a [multi-stage build](/cases/multi-stage) to keep build tools out of the runtime image.
+- Copy dependency manifests before source code so the [install layer stays cached](/cases/layer-cache).
+- Run the process as a [non-root user](/cases/runtime-hardening).
+- Declare the listening port and add a [health check](/cases/runtime-hardening).
+- Keep [one process](/cases/runtime-hardening) per container.
 
 ```dockerfile
 FROM oven/bun:1-alpine AS deps
@@ -109,6 +109,7 @@ COPY src ./src
 COPY lessons ./lessons
 COPY views ./views
 COPY public ./public
+COPY cases ./cases
 USER bun
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000

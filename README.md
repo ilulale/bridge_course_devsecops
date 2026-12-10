@@ -31,12 +31,15 @@ bun test
 | `/lessons` | Lesson index |
 | `/lessons/:slug` | Rendered lesson |
 | `/lessons/:slug/raw` | Raw markdown, used by the copy button |
+| `/cases/:slug` | Docker optimization case study |
+| `/cases/:slug/raw` | Raw case markdown |
 | `/health` | Liveness probe |
 
 ## Layout
 
 ```
 lessons/        markdown lessons, one file per lesson
+cases/          Docker case studies linked from lesson 2
 src/            server, lesson loader, routes
 views/          EJS templates
 public/         CSS, browser scripts, fonts

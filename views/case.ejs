@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" class="lesson-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= page.title %></title>
+<link rel="stylesheet" href="/style.css">
+<script>
+try {
+  const theme = localStorage.getItem("theme");
+  if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+  const size = localStorage.getItem("size");
+  if (size === "compact" || size === "comfortable") document.documentElement.dataset.size = size;
+} catch {}
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+</script>
+</head>
+<body>
+<header id="lesson-header">
+  <a class="back" href="<%= back %>" aria-label="Back to lesson" title="Back to lesson"><i data-lucide="arrow-left"></i></a>
+  <span class="crumb" id="crumb"></span>
+</header>
+<main>
+<article class="lesson">
+<%- page.html %>
+</article>
+
+
+</main>
+
+<div class="fab" id="reader">
+  <div class="fab-menu" id="reader-menu" hidden>
+    <button type="button" class="fab-action" id="size-toggle" aria-label="Switch to compact text" title="Switch to compact text">
+      <i data-lucide="type"></i>
+    </button>
+    <button type="button" class="fab-action" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <i data-lucide="moon"></i>
+    </button>
+    <button type="button" class="fab-action" id="copy-markdown" aria-label="Copy page as Markdown" title="Copy page as Markdown">
+      <i data-lucide="copy"></i>
+    </button>
+  </div>
+  <button type="button" class="fab-toggle" id="reader-toggle" aria-expanded="false" aria-controls="reader-menu" aria-label="Reader options">
+    <i data-lucide="a-large-small"></i>
+  </button>
+</div>
+<div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div id="progress-bar"></div>
+</div>
+<script>
+(() => {
+  const box = document.getElementById("progress");
+  const bar = document.getElementById("progress-bar");
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const percent = max > 0 ? Math.min(100, (scrollY / max) * 100) : 0;
+    bar.style.width = percent + "%";
+    box.setAttribute("aria-valuenow", Math.round(percent));
+  };
+  addEventListener("scroll", () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  }, { passive: true });
+  addEventListener("resize", update);
+  update();
+})();
+</script>
+<script src="/vendor/motion.js" defer></script>
+<script src="/animations.js" defer></script>
+<script src="/vendor/lucide.js" defer></script>
+<script src="/reader.js" defer></script>
+</body>
+</html>
