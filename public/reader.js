@@ -377,3 +377,32 @@ if (back && finePointer) {
     back.style.transform = "translateX(-6px) scale(0.9)";
   });
 }
+
+const codeBlocks = document.querySelectorAll(".lesson pre");
+for (const pre of codeBlocks) {
+  const wrap = document.createElement("div");
+  wrap.className = "code-block";
+  pre.before(wrap);
+  wrap.append(pre);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "code-copy";
+  button.innerHTML = '<i data-lucide="copy"></i>';
+  button.setAttribute("aria-label", "Copy code");
+  button.title = "Copy code";
+  let timer;
+  button.addEventListener("click", async () => {
+    clearTimeout(timer);
+    const code = pre.querySelector("code")?.textContent ?? "";
+    const copied = await copyText(code);
+    button.innerHTML = `<i data-lucide="${copied ? "check" : "x"}"></i>`;
+    icons();
+    timer = setTimeout(() => {
+      button.innerHTML = '<i data-lucide="copy"></i>';
+      icons();
+    }, 1200);
+  });
+  wrap.append(button);
+}
+if (codeBlocks.length) icons();

@@ -463,3 +463,61 @@ html.theme-switching .crumb-part {
     padding: 0 16px;
   }
 }
+
+.code-block {
+  position: relative;
+  margin: 16px 0 24px;
+}
+.code-block pre { margin: 0; }
+.hljs { background: transparent; color: inherit; }
+.hljs-comment,
+.hljs-quote { color: var(--outline); font-style: italic; }
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-link { color: var(--primary); }
+.hljs-string,
+.hljs-title,
+.hljs-name,
+.hljs-type,
+.hljs-attribute,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition,
+.hljs-regexp { color: var(--secondary); }
+.hljs-number,
+.hljs-meta,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-params,
+.hljs-variable,
+.hljs-template-variable { color: var(--tertiary); }
+.hljs-deletion { color: var(--error); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 600; }
+
+.code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--on-surface-variant);
+  background: var(--surface-container-high);
+  border: 1px solid var(--outline-variant);
+  border-radius: 9999px;
+  opacity: 0;
+  transition: opacity 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+}
+.code-copy svg { width: 14px; height: 14px; }
+.code-block:hover .code-copy,
+.code-copy:focus-visible { opacity: 1; }
+.code-copy:hover { color: var(--primary); border-color: var(--primary); }
+@media (hover: none), (pointer: coarse) {
+  .code-copy { opacity: 1; }
+}

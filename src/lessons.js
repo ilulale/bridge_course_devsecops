@@ -1,18 +1,42 @@
 import { readdir, readFile } from "node:fs/promises";
 import { marked } from "marked";
+import hljs from "highlight.js/lib/core";
+import bash from "highlight.js/lib/languages/bash";
+import javascript from "highlight.js/lib/languages/javascript";
+import json from "highlight.js/lib/languages/json";
+import yaml from "highlight.js/lib/languages/yaml";
+import dockerfile from "highlight.js/lib/languages/dockerfile";
+import plaintext from "highlight.js/lib/languages/plaintext";
+
+hljs.registerLanguage("bash", bash);
+hljs.registerLanguage("javascript", javascript);
+hljs.registerLanguage("json", json);
+hljs.registerLanguage("yaml", yaml);
+hljs.registerLanguage("dockerfile", dockerfile);
+hljs.registerLanguage("plaintext", plaintext);
 
 const DEFAULT_DIR = new URL("../lessons/", import.meta.url);
 const NAME = /^(\d+)-([a-z0-9-]+)\.md$/;
 const cache = new Map();
 const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const BR = /^<br\s*\/?>$/i;
+const escapeHtml = (raw) => raw.replace(/[&<>"']/g, (char) => ENTITIES[char]);
 
 marked.use({
   renderer: {
     html(token) {
       const raw = String(token.text ?? token);
       if (BR.test(raw.trim())) return "<br>";
-      return raw.replace(/[&<>"']/g, (char) => ENTITIES[char]);
+      return escapeHtml(raw);
+    },
+    code(token) {
+      const language = (token.lang ?? "").trim().split(/\s+/)[0];
+      const known = language && hljs.getLanguage(language);
+      const body = known
+        ? hljs.highlight(token.text, { language, ignoreIllegals: true }).value
+        : escapeHtml(token.text);
+      const className = known ? `hljs language-${language}` : "hljs";
+      return `<pre><code class="${className}">${body}</code></pre>`;
     },
   },
 });

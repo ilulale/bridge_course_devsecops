@@ -65,6 +65,21 @@ test("rejects duplicate order", async () => {
   }
 });
 
+test("highlights fenced code and escapes unknown languages", async () => {
+  const { dir, url } = await fixture({
+    "01-code.md": "# Code\n\n```bash\nif true\nthen\n  echo ok\nfi\n```\n\n```unknown\n<script>alert(1)</script>\n```\n",
+  });
+  try {
+    const [lesson] = await loadLessons(url);
+    expect(lesson.html).toContain('class="hljs language-bash"');
+    expect(lesson.html).toContain("hljs-keyword");
+    expect(lesson.html).toContain("&lt;script&gt;");
+    expect(lesson.html).not.toContain("<script>");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("skips underscore files and escapes raw HTML", async () => {
   const { dir, url } = await fixture({
     "_draft.md": "# Draft\n",
