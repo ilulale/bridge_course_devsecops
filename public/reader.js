@@ -424,19 +424,27 @@ for (const pre of codeBlocks) {
   button.setAttribute("aria-label", "Copy code");
   button.title = "Copy code";
   let timer;
-  button.addEventListener("click", async () => {
+
+  async function copyBlock() {
     clearTimeout(timer);
     const code = (pre.querySelector("code")?.textContent ?? "")
       .replace(/\r\n?/g, "\n")
       .replace(/\n+$/, "");
     const copied = await copyText(code);
-    button.innerHTML = `<i data-lucide="${copied ? "check" : "x"}"></i>`;
-    icons();
+    wrap.classList.add("is-copied");
+    if (animate && !reduce) {
+      animate(button, { scale: [1, 1.2, 1] }, { duration: 0.35, ease: "easeOut" });
+    }
+    button.setAttribute("aria-label", copied ? "Copied" : "Copy failed");
+    button.title = copied ? "Copied" : "Copy failed";
     timer = setTimeout(() => {
-      button.innerHTML = '<i data-lucide="copy"></i>';
-      icons();
-    }, 1200);
-  });
+      wrap.classList.remove("is-copied");
+      button.setAttribute("aria-label", "Copy code");
+      button.title = "Copy code";
+    }, 900);
+  }
+
+  wrap.addEventListener("click", copyBlock);
   wrap.append(button);
 }
 if (codeBlocks.length) icons();

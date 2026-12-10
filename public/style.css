@@ -516,7 +516,12 @@ html.theme-switching .crumb-part {
 }
 .code-copy svg { width: 14px; height: 14px; }
 .code-block:hover .code-copy,
-.code-copy:focus-visible { opacity: 1; }
+.code-copy:focus-visible,
+.code-block.is-copied .code-copy { opacity: 1; }
+.code-block.is-copied .code-copy {
+  color: var(--primary);
+  border-color: var(--primary);
+}
 .code-copy:hover { color: var(--primary); border-color: var(--primary); }
 @media (hover: none), (pointer: coarse) {
   .code-copy { opacity: 1; }
