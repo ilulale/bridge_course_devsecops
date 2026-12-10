@@ -250,7 +250,7 @@ if (crumb) {
   let hoverY = null;
 
   function renderCrumb(anchorY) {
-    const offset = anchorY ?? ((header?.offsetHeight ?? 0) + 32);
+    const offset = anchorY ?? ((header?.offsetHeight ?? 0) + 64);
     let section = null;
     let sub = null;
 
