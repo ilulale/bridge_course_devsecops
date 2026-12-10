@@ -309,7 +309,7 @@ header .back:focus-visible {
 .lessons li:hover { border-color: var(--primary); }
 .lessons a {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 24px;
   padding: 16px;
   text-decoration: none;
