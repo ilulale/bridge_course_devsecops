@@ -550,7 +550,7 @@ html.theme-switching .crumb-part {
 }
 
 .external-link { cursor: pointer; }
-.external-link.near { cursor: alias; }
+.external-link.near { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M4 2v19l5-5 3 7 3.5-1.5L12.5 15H19z' fill='%2318181b' stroke='%23ffffff' stroke-width='1.5'/%3E%3Ccircle cx='22.5' cy='22.5' r='5.5' fill='%23F59E0B'/%3E%3Cpath d='M20 25l5-5M21 20h4v4' fill='none' stroke='%2318181b' stroke-width='1.6'/%3E%3C/svg%3E") 4 2, alias; }
 .external-mark {
   display: inline-block;
   margin-left: 4px;

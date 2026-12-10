@@ -526,10 +526,10 @@ if (externalTargets.length && finePointer) {
       const dx = Math.max(rect.left - ex, 0, ex - rect.right);
       const dy = Math.max(rect.top - ey, 0, ey - rect.bottom);
       const distance = Math.hypot(dx, dy);
-      const reveal = clamp(1 - (distance - 24) / 120);
+      const reveal = clamp(1 - (distance - 24) / 160);
       mark.style.opacity = reveal.toFixed(3);
       mark.style.transform = `translateX(${((reveal - 1) * 4).toFixed(1)}px)`;
-      link.classList.toggle("near", reveal > 0.4);
+      link.classList.toggle("near", reveal > 0.3);
     }
   }
 
