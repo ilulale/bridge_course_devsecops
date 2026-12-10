@@ -49,6 +49,19 @@ header .back {
   padding: 6px;
   border-radius: 6px;
   color: var(--fg);
+  opacity: 0;
+  transform: translateX(-6px) scale(0.9);
+  transition: opacity 0.18s ease-out, transform 0.18s ease-out;
+}
+header .back:focus-visible {
+  opacity: 1 !important;
+  transform: none !important;
+}
+@media (hover: none), (pointer: coarse) {
+  header .back {
+    opacity: 1;
+    transform: none;
+  }
 }
 header .back svg { width: 20px; height: 20px; }
 header .back:hover { color: var(--accent); background: var(--code); }
