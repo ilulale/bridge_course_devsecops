@@ -12,3 +12,8 @@ dist/
 
 # Source schedule, not distributed
 3-Day DevSecOps Bridge Course Schedule.xlsx
+
+# Agent tooling, not part of the repo
+.omp/
+.opencode/
+opencode.jsonc
