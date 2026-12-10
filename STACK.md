@@ -27,7 +27,7 @@ app/
   src/
     server.js          # express app, listen
     db.js              # bun:sqlite open + migrate
-    seed.js            # lessons rows
+    seed.js            # demo users + progress
     routes/
       lessons.js       # list, detail, search
       auth.js          # login, jwt cookie
@@ -35,7 +35,7 @@ app/
       admin.js         # role-gated page
     views/*.ejs
     public/style.css
-  lessons/*.md         # one file per lesson
+  lessons/*.md         # content source of truth, one file per lesson
   test/*.test.js       # bun test
   package.json
 Dockerfile             # hardened
@@ -45,6 +45,67 @@ deploy/k8s/*.yaml
 .github/workflows/ci.yml
 Makefile
 ```
+
+## Lessons Folder
+
+`lessons/` is the content source of truth. One markdown file per lesson. No DB rows for lesson content.
+
+```
+lessons/
+  00-welcome.md
+  01-threat-modeling.md
+  _draft.md            # leading underscore: skipped
+```
+
+Naming:
+
+- File name: `NN-slug.md`. `NN` sets order. `slug` is lowercase `[a-z0-9-]+`.
+- URL: `/lessons/<slug>`. `NN` never appears in the URL, so renumbering keeps links stable.
+- Frontmatter is optional and parsed with `Bun.YAML.parse`, no `gray-matter` dependency. `order` and `title` override the filename prefix and the first H1.
+
+```markdown
+---
+title: Threat Modeling
+summary: Assets, actors, and trust boundaries.
+order: 10
+---
+```
+
+Loading:
+
+- Prod: build the index once at boot. Read each file, split frontmatter, sort, cache rendered HTML per slug.
+- Dev: rebuild the index on every request. 50 files costs a few ms, and `bun --watch` does not see non-imported files.
+- Boot fails on duplicate slug, duplicate order, bad file name, or unreadable frontmatter. Loud beats 404 in class.
+
+```js
+const DIR = new URL("../lessons/", import.meta.url);
+const NAME = /^(\d+)-([a-z0-9-]+)\.md$/;
+
+export async function loadLessons() {
+  const files = (await readdir(DIR)).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
+  const out = [];
+  for (const file of files) {
+    const m = NAME.exec(file);
+    if (!m) throw new Error(`bad lesson file name: ${file}`);
+    const raw = await readFile(new URL(file, DIR), "utf8");
+    const [meta, body] = splitFrontmatter(raw); // Bun.YAML.parse(meta)
+    out.push({ slug: m[2], order: meta?.order ?? Number(m[1]), title: meta?.title, body });
+  }
+  return out.sort((a, b) => a.order - b.order);
+}
+```
+
+`splitFrontmatter` returns `[{}, raw]` when the file does not start with `---`.
+
+Serving:
+
+- `/` and `/lessons` render the ordered list. `/lessons/:slug` renders `marked.parse(body)` inside `views/lesson.ejs`.
+- Unknown slug returns 404.
+- The route looks the slug up in the index. Never join a request value into a filesystem path.
+- Lesson markdown is trusted content. Keep the `marked` default HTML behavior: raw HTML in lesson files stays escaped. XSS lessons live in request input (`/lessons?q=`), not in lesson files.
+- `Dockerfile` already copies `lessons/` into the image.
+
+Tests: loader rejects duplicate slug, duplicate order, and bad file names; route returns 200 for a known slug and 404 for an unknown one; index order follows `order`, then numeric prefix.
 
 ## Boot Targets
 
