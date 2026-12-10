@@ -1,0 +1,71 @@
+import { readdir, readFile } from "node:fs/promises";
+import { marked } from "marked";
+
+const DEFAULT_DIR = new URL("../lessons/", import.meta.url);
+const NAME = /^(\d+)-([a-z0-9-]+)\.md$/;
+const cache = new Map();
+const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+marked.use({
+  renderer: {
+    html(token) {
+      return String(token.text ?? token).replace(/[&<>"']/g, (char) => ENTITIES[char]);
+    },
+  },
+});
+
+export function splitFrontmatter(raw) {
+  if (!raw.startsWith("---\n")) return [{}, raw];
+  const end = raw.indexOf("\n---\n", 4);
+  if (end === -1) throw new Error("unterminated frontmatter");
+  return [Bun.YAML.parse(raw.slice(4, end)) ?? {}, raw.slice(end + 5)];
+}
+
+function titleFrom(body) {
+  const heading = body.split("\n").find((line) => line.startsWith("# "));
+  return heading?.slice(2).trim();
+}
+
+export async function loadLessons(dir = DEFAULT_DIR) {
+  const files = (await readdir(dir))
+    .filter((file) => file.endsWith(".md") && !file.startsWith("_"))
+    .sort();
+
+  const bySlug = new Map();
+  const lessons = [];
+
+  for (const file of files) {
+    const match = NAME.exec(file);
+    if (!match) throw new Error(`bad lesson file name: ${file} (expected NN-slug.md)`);
+
+    const slug = match[2];
+    if (bySlug.has(slug)) throw new Error(`duplicate lesson slug: ${slug} in ${file} and ${bySlug.get(slug)}`);
+    bySlug.set(slug, file);
+
+    const [meta, body] = splitFrontmatter(await readFile(new URL(file, dir), "utf8"));
+    lessons.push({
+      slug,
+      order: meta.order ?? Number(match[1]),
+      title: meta.title ?? titleFrom(body) ?? slug,
+      summary: meta.summary ?? "",
+      body,
+      html: marked.parse(body),
+    });
+  }
+
+  lessons.sort((a, b) => a.order - b.order);
+  for (let i = 1; i < lessons.length; i++) {
+    if (lessons[i].order === lessons[i - 1].order) {
+      throw new Error(`duplicate lesson order ${lessons[i].order}: ${lessons[i - 1].slug}, ${lessons[i].slug}`);
+    }
+  }
+  return lessons;
+}
+
+export async function getLessons() {
+  const cached = cache.get("all");
+  if (cached) return cached;
+  const lessons = await loadLessons();
+  if (process.env.NODE_ENV === "production") cache.set("all", lessons);
+  return lessons;
+}

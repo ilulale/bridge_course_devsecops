@@ -1,0 +1,17 @@
+{
+  "name": "lesson-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/server.js",
+    "dev": "bun --watch src/server.js",
+    "test": "bun test",
+    "audit": "bun audit"
+  },
+  "dependencies": {
+    "ejs": "^7",
+    "express": "^5",
+    "marked": "^18",
+    "lodash": "4.17.20"
+  }
+}

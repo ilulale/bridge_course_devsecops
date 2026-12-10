@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><a href="/">DevSecOps Course</a></header>
+<main>
+<h1>Lessons</h1>
+<ul class="lessons">
+<% for (const lesson of lessons) { %>
+  <li>
+    <a href="/lessons/<%= lesson.slug %>"><%= lesson.title %></a>
+    <% if (lesson.summary) { %><p><%= lesson.summary %></p><% } %>
+  </li>
+<% } %>
+</ul>
+</main>
+</body>
+</html>

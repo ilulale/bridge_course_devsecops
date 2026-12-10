@@ -1,0 +1,117 @@
+import { test, expect, beforeAll, afterAll } from "bun:test";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { loadLessons } from "../src/lessons.js";
+import { createApp } from "../src/server.js";
+
+async function fixture(files) {
+  const dir = await mkdtemp(join(tmpdir(), "lessons-"));
+  for (const [name, body] of Object.entries(files)) await writeFile(join(dir, name), body);
+  return { dir, url: pathToFileURL(`${dir}/`) };
+}
+
+test("parses frontmatter and sorts by order", async () => {
+  const { dir, url } = await fixture({
+    "05-second.md": `---\ntitle: Second\norder: 5\nsummary: Later.\n---\n# Second\n`,
+    "00-first.md": `---\ntitle: First\norder: 1\n---\n# First\n`,
+  });
+  try {
+    const lessons = await loadLessons(url);
+    expect(lessons.map((l) => l.slug)).toEqual(["first", "second"]);
+    expect(lessons[0].title).toBe("First");
+    expect(lessons[1].summary).toBe("Later.");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("falls back to filename order and first H1", async () => {
+  const { dir, url } = await fixture({ "03-plain.md": "# Plain Title\n\nText.\n" });
+  try {
+    const [lesson] = await loadLessons(url);
+    expect(lesson.order).toBe(3);
+    expect(lesson.title).toBe("Plain Title");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("rejects a bad file name", async () => {
+  const { dir, url } = await fixture({ "Bad Name.md": "# x\n" });
+  try {
+    await expect(loadLessons(url)).rejects.toThrow(/bad lesson file name/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("rejects duplicate slugs", async () => {
+  const { dir, url } = await fixture({ "01-a.md": "# A\n", "02-a.md": "# A again\n" });
+  try {
+    await expect(loadLessons(url)).rejects.toThrow(/duplicate lesson slug/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("rejects duplicate order", async () => {
+  const { dir, url } = await fixture({ "01-a.md": "# A\n", "01-b.md": "# B\n" });
+  try {
+    await expect(loadLessons(url)).rejects.toThrow(/duplicate lesson order/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("skips underscore files and escapes raw HTML", async () => {
+  const { dir, url } = await fixture({
+    "_draft.md": "# Draft\n",
+    "01-a.md": "# A\n\n<script>alert(1)</script>\n",
+  });
+  try {
+    const lessons = await loadLessons(url);
+    expect(lessons).toHaveLength(1);
+    expect(lessons[0].html).toContain("&lt;script&gt;");
+    expect(lessons[0].html).not.toContain("<script>");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+let server;
+let base;
+
+beforeAll(() => {
+  server = createApp().listen(0);
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+afterAll(() => server.close());
+
+test("serves the lesson index", async () => {
+  const res = await fetch(`${base}/lessons`);
+  expect(res.status).toBe(200);
+  expect(await res.text()).toContain("Course Overview: From SDLC to DevSecOps");
+});
+
+test("serves a lesson by slug", async () => {
+  const res = await fetch(`${base}/lessons/course-overview`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  expect(html).toContain("Shift left");
+  expect(html).toContain("<h2>");
+});
+
+test("returns 404 for an unknown slug", async () => {
+  const res = await fetch(`${base}/lessons/nope`);
+  expect(res.status).toBe(404);
+  expect(await res.text()).toContain("Not found");
+});
+
+test("reports health", async () => {
+  const res = await fetch(`${base}/health`);
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ ok: true });
+});

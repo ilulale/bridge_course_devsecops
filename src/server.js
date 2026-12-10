@@ -1,0 +1,28 @@
+import express from "express";
+import { fileURLToPath } from "node:url";
+import { lessons } from "./routes/lessons.js";
+
+export function createApp() {
+  const app = express();
+  app.disable("x-powered-by");
+  app.set("view engine", "ejs");
+  app.set("views", fileURLToPath(new URL("../views/", import.meta.url)));
+  app.use(express.static(fileURLToPath(new URL("../public/", import.meta.url))));
+
+  app.get("/health", (req, res) => res.json({ ok: true }));
+  app.use(lessons);
+  app.use((req, res) => res.status(404).render("not-found", { slug: null }));
+  app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).type("text/plain").send("server error");
+  });
+  return app;
+}
+
+if (import.meta.main) {
+  const port = Number(process.env.PORT ?? 3000);
+  const host = process.env.HOST ?? "0.0.0.0";
+  createApp().listen(port, host, () => {
+    console.log(`Lesson server: http://${host}:${port}/`);
+  });
+}
