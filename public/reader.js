@@ -150,28 +150,65 @@ if (crumb) {
   titlePart.textContent = pageTitle;
   crumb.append(titlePart);
 
+  const ease = [0.16, 1, 0.3, 1];
+  const timers = new WeakMap();
   let sectionText = null;
   let subText = null;
+  let sectionSpan = null;
+  let subSpan = null;
   let sectionNodes = [];
   let subNodes = [];
 
-  const ease = [0.16, 1, 0.3, 1];
-
-  function part(text) {
+  function makeSegment() {
     const separator = document.createElement("span");
     separator.className = "crumb-sep";
     separator.textContent = ">";
     const span = document.createElement("span");
     span.className = "crumb-part";
-    span.textContent = text;
+    crumb.append(separator, span);
     if (animate && !reduce) {
-      animate(span, { opacity: [0, 1], x: [-6, 0] }, { duration: 0.22, ease });
+      animate(separator, { opacity: [0, 1] }, { duration: 0.2, ease });
     }
     return [separator, span];
   }
 
-  function drop(nodes) {
-    for (const node of nodes) node.remove();
+  function swapText(span, text) {
+    clearTimeout(timers.get(span));
+    const enter = () => {
+      span.textContent = text;
+      if (!animate || reduce) return;
+      animate(span, {
+        opacity: [0, 1],
+        y: [10, 0],
+        filter: ["blur(4px)", "blur(0px)"],
+      }, { duration: 0.24, ease });
+    };
+    if (span.textContent && animate && !reduce) {
+      animate(span, {
+        opacity: [1, 0],
+        y: [0, -8],
+        filter: ["blur(0px)", "blur(4px)"],
+      }, { duration: 0.15, ease: "easeIn" });
+      timers.set(span, setTimeout(enter, 150));
+    } else {
+      enter();
+    }
+  }
+
+  function removeNodes(nodes, span) {
+    clearTimeout(timers.get(span));
+    if (!animate || reduce) {
+      for (const node of nodes) node.remove();
+      return;
+    }
+    animate(span, {
+      opacity: [1, 0],
+      y: [0, -8],
+      filter: ["blur(0px)", "blur(4px)"],
+    }, { duration: 0.15, ease: "easeIn" });
+    setTimeout(() => {
+      for (const node of nodes) node.remove();
+    }, 160);
   }
 
   function renderCrumb() {
@@ -190,20 +227,35 @@ if (crumb) {
     }
 
     if (section !== sectionText) {
-      drop(subNodes);
-      drop(sectionNodes);
-      subNodes = [];
-      subText = null;
+      if (!section) {
+        if (sectionSpan) removeNodes(sectionNodes, sectionSpan);
+        sectionNodes = [];
+        sectionSpan = null;
+      } else if (!sectionSpan) {
+        const [separator, span] = makeSegment();
+        sectionSpan = span;
+        sectionNodes = [separator, span];
+        swapText(sectionSpan, section);
+      } else {
+        swapText(sectionSpan, section);
+      }
       sectionText = section;
-      sectionNodes = section ? part(section) : [];
-      if (sectionNodes.length) crumb.append(...sectionNodes);
     }
 
     if (sub !== subText) {
-      drop(subNodes);
+      if (!sub) {
+        if (subSpan) removeNodes(subNodes, subSpan);
+        subNodes = [];
+        subSpan = null;
+      } else if (!subSpan) {
+        const [separator, span] = makeSegment();
+        subSpan = span;
+        subNodes = [separator, span];
+        swapText(subSpan, sub);
+      } else {
+        swapText(subSpan, sub);
+      }
       subText = sub;
-      subNodes = sub ? part(sub) : [];
-      if (subNodes.length) crumb.append(...subNodes);
     }
 
     header?.classList.toggle("is-stuck", scrollY > 0);
