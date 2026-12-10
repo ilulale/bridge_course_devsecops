@@ -14,6 +14,18 @@ async function list(req, res, next) {
 lessons.get("/", list);
 lessons.get("/lessons", list);
 
+lessons.get("/lessons/:slug/raw", async (req, res, next) => {
+  try {
+    const lesson = (await getLessons()).find((item) => item.slug === req.params.slug);
+    if (!lesson) return res.status(404).type("text/plain").send("not found");
+    res.type("text/markdown; charset=utf-8");
+    res.set("Content-Disposition", `inline; filename="${lesson.slug}.md"`);
+    res.send(lesson.raw);
+  } catch (err) {
+    next(err);
+  }
+});
+
 lessons.get("/lessons/:slug", async (req, res, next) => {
   try {
     const all = await getLessons();

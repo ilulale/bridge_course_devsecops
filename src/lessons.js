@@ -45,13 +45,15 @@ export async function loadLessons(dir = DEFAULT_DIR) {
     if (bySlug.has(slug)) throw new Error(`duplicate lesson slug: ${slug} in ${file} and ${bySlug.get(slug)}`);
     bySlug.set(slug, file);
 
-    const [meta, body] = splitFrontmatter(await readFile(new URL(file, dir), "utf8"));
+    const raw = await readFile(new URL(file, dir), "utf8");
+    const [meta, body] = splitFrontmatter(raw);
     lessons.push({
       slug,
       order: meta.order ?? Number(match[1]),
       title: meta.title ?? titleFrom(body) ?? slug,
       summary: meta.summary ?? "",
       body,
+      raw,
       html: marked.parse(body),
     });
   }

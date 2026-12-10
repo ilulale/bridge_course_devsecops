@@ -1,0 +1,115 @@
+const root = document.documentElement;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const { animate, stagger } = window.Motion ?? {};
+
+const toggle = document.getElementById("reader-toggle");
+const menu = document.getElementById("reader-menu");
+const themeButton = document.getElementById("theme-toggle");
+const copyButton = document.getElementById("copy-markdown");
+
+const icons = () => window.lucide?.createIcons();
+
+let open = false;
+let copyTimer;
+
+function currentTheme() {
+  return root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+
+function paintTheme() {
+  const dark = currentTheme() === "dark";
+  themeButton.innerHTML = `<i data-lucide="${dark ? "sun" : "moon"}"></i><span>${dark ? "Light mode" : "Dark mode"}</span>`;
+  icons();
+}
+
+function paintCopy(icon, text) {
+  copyButton.innerHTML = `<i data-lucide="${icon}"></i><span>${text}</span>`;
+  icons();
+}
+
+function setOpen(next) {
+  if (next === open) return;
+  open = next;
+  toggle.setAttribute("aria-expanded", String(open));
+
+  if (!open) {
+    if (!animate || reduce) {
+      menu.hidden = true;
+      return;
+    }
+    animate(menu, { opacity: [1, 0], scale: [1, 0.94], y: [0, 6] }, { duration: 0.16, ease: "easeIn" });
+    setTimeout(() => {
+      if (!open) menu.hidden = true;
+    }, 160);
+    return;
+  }
+
+  menu.hidden = false;
+  if (!animate || reduce) return;
+  animate(menu, { opacity: [0, 1], scale: [0.92, 1], y: [8, 0] }, {
+    duration: 0.22,
+    ease: [0.16, 1, 0.3, 1],
+  });
+  animate([...menu.children], { opacity: [0, 1], y: [6, 0] }, {
+    duration: 0.25,
+    delay: stagger(0.04),
+    ease: "easeOut",
+  });
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {}
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.append(field);
+  field.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {}
+  field.remove();
+  return copied;
+}
+
+toggle.addEventListener("click", () => setOpen(!open));
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") setOpen(false);
+});
+
+document.addEventListener("pointerdown", (event) => {
+  if (open && !event.target.closest("#reader")) setOpen(false);
+});
+
+themeButton.addEventListener("click", () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  root.dataset.theme = next;
+  try {
+    localStorage.setItem("theme", next);
+  } catch {}
+  paintTheme();
+});
+
+copyButton.addEventListener("click", async () => {
+  clearTimeout(copyTimer);
+  copyButton.disabled = true;
+  try {
+    const response = await fetch(`${location.pathname}/raw`);
+    if (!response.ok) throw new Error(String(response.status));
+    const copied = await copyText(await response.text());
+    paintCopy(copied ? "check" : "x", copied ? "Copied" : "Copy failed");
+  } catch {
+    paintCopy("x", "Copy failed");
+  }
+  copyButton.disabled = false;
+  copyTimer = setTimeout(() => paintCopy("copy", "Copy as Markdown"), 1600);
+});
+
+paintTheme();
+paintCopy("copy", "Copy as Markdown");

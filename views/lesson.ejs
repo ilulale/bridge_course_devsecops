@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= lesson.title %></title>
 <link rel="stylesheet" href="/style.css">
-<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");</script>
+<script>
+try {
+  const theme = localStorage.getItem("theme");
+  if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+} catch {}
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+</script>
 </head>
 <body>
 <header><a href="/">DevSecOps Course</a></header>
@@ -15,6 +21,20 @@
 </article>
 <nav><a href="/lessons">All lessons</a></nav>
 </main>
+
+<div class="fab" id="reader">
+  <div class="fab-menu" id="reader-menu" hidden>
+    <button type="button" class="fab-action" id="theme-toggle">
+      <i data-lucide="moon"></i><span>Dark mode</span>
+    </button>
+    <button type="button" class="fab-action" id="copy-markdown">
+      <i data-lucide="copy"></i><span>Copy as Markdown</span>
+    </button>
+  </div>
+  <button type="button" class="fab-toggle" id="reader-toggle" aria-expanded="false" aria-controls="reader-menu" aria-label="Reader options">
+    <i data-lucide="a-large-small"></i>
+  </button>
+</div>
 <div id="progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
   <div id="progress-bar"></div>
 </div>
@@ -41,5 +61,7 @@
 </script>
 <script src="/vendor/motion.js" defer></script>
 <script src="/animations.js" defer></script>
+<script src="/vendor/lucide.js" defer></script>
+<script src="/reader.js" defer></script>
 </body>
 </html>

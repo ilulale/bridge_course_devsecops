@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { lessons } from "./routes/lessons.js";
 
 const motionBundle = fileURLToPath(new URL("../node_modules/motion/dist/motion.js", import.meta.url));
+const lucideBundle = fileURLToPath(new URL("../node_modules/lucide/dist/umd/lucide.min.js", import.meta.url));
 
 export function createApp() {
   const app = express();
@@ -12,6 +13,9 @@ export function createApp() {
   app.use(express.static(fileURLToPath(new URL("../public/", import.meta.url))));
   app.get("/vendor/motion.js", (req, res) => {
     res.sendFile(motionBundle, { maxAge: "365d", immutable: true });
+  });
+  app.get("/vendor/lucide.js", (req, res) => {
+    res.sendFile(lucideBundle, { maxAge: "365d", immutable: true });
   });
 
   app.get("/health", (req, res) => res.json({ ok: true }));

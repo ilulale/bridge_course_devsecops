@@ -111,6 +111,27 @@ test("returns 404 for an unknown slug", async () => {
   expect(await res.text()).toContain("Not found");
 });
 
+test("serves raw markdown for a lesson", async () => {
+  const res = await fetch(`${base}/lessons/course-overview/raw`);
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toContain("text/markdown");
+  const text = await res.text();
+  expect(text.startsWith("---\n")).toBe(true);
+  expect(text).toContain("# From SDLC to DevSecOps");
+  expect(text).not.toContain("<h1>");
+});
+
+test("returns 404 for raw markdown of an unknown slug", async () => {
+  const res = await fetch(`${base}/lessons/nope/raw`);
+  expect(res.status).toBe(404);
+});
+
+test("serves the lucide bundle", async () => {
+  const res = await fetch(`${base}/vendor/lucide.js`);
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toContain("javascript");
+});
+
 test("serves the motion bundle", async () => {
   const res = await fetch(`${base}/vendor/motion.js`);
   expect(res.status).toBe(200);
