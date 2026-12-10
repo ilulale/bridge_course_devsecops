@@ -28,7 +28,7 @@ order: 0
 
 | Day | Focus | Work |
 |---|---|---|
-| 1 | Source control and containers | • Create a feature branch for each change.<br>• Open a pull request and request a peer review.<br>• Protect `main` so it requires a review and blocks direct pushes.<br>• Write a Dockerfile with a pinned base image.<br>• Run the container as a non-root user.<br>• Build the image locally and test the endpoints.<br>• Push the tagged image to `ghcr.io`. |
+| 1 | Source control and containers | • Introduce containerization, Docker, and image layers.<br>• Compare virtual machines with containers and explain environment drift.<br>• Create a feature branch for each change.<br>• Open a pull request and request a peer review.<br>• Protect `main` so it requires a review and blocks direct pushes.<br>• Write a Dockerfile with a pinned base image.<br>• Run the container as a non-root user.<br>• Build the image locally and test the endpoints.<br>• Push the tagged image to `ghcr.io`. |
 | 2 | CI/CD with GitHub Actions | • Add a workflow that runs the linter and the unit tests.<br>• Cache dependencies between workflow runs.<br>• Build the image on every pull request without pushing it.<br>• Push a tagged image only on merges to `main`.<br>• Store credentials in repository secrets.<br>• Create a production environment with required reviewers.<br>• Require the CI and build jobs before a merge. |
 | 3 | Security gates | • Run Gitleaks on every pull request.<br>• Run Semgrep with the language security rulesets.<br>• Run Trivy against the dependencies and the built image.<br>• Fail the build on critical findings.<br>• Remove the hardcoded credential.<br>• Replace the vulnerable SQL query with a parameterized query.<br>• Patch the base image and the vulnerable dependencies. |
 
