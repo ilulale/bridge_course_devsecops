@@ -378,12 +378,44 @@ if (back && finePointer) {
   });
 }
 
+const LANGUAGE_LABELS = {
+  bash: "Bash",
+  sh: "Bash",
+  shell: "Bash",
+  javascript: "JavaScript",
+  js: "JavaScript",
+  json: "JSON",
+  yaml: "YAML",
+  yml: "YAML",
+  dockerfile: "Dockerfile",
+  plaintext: "Text",
+  text: "Text",
+  txt: "Text",
+};
+
+const languageLabel = (raw) => {
+  if (!raw) return "Text";
+  return LANGUAGE_LABELS[raw.toLowerCase()] ?? raw;
+};
+
 const codeBlocks = document.querySelectorAll(".lesson pre");
+const codeTargets = [];
+
 for (const pre of codeBlocks) {
   const wrap = document.createElement("div");
   wrap.className = "code-block";
+  wrap.style.opacity = "1";
   pre.before(wrap);
   wrap.append(pre);
+
+  const language = pre.dataset.language
+    || pre.querySelector("code")?.className.match(/language-([\w-]+)/)?.[1]
+    || "";
+  const pill = document.createElement("span");
+  pill.className = "code-lang";
+  pill.textContent = languageLabel(language);
+  wrap.append(pill);
+  codeTargets.push({ pre, pill });
 
   const button = document.createElement("button");
   button.type = "button";
@@ -408,3 +440,51 @@ for (const pre of codeBlocks) {
   wrap.append(button);
 }
 if (codeBlocks.length) icons();
+
+if (codeTargets.length && finePointer) {
+  let px = 0;
+  let py = 0;
+  let hasPointer = false;
+  let langFrame = 0;
+
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+
+  function revealLanguages() {
+    langFrame = 0;
+    if (!hasPointer) return;
+    for (const { pre, pill } of codeTargets) {
+      const rect = pre.getBoundingClientRect();
+      const dx = Math.max(rect.left - px, 0, px - rect.right);
+      const dy = Math.max(rect.top - py, 0, py - rect.bottom);
+      const distance = Math.hypot(dx, dy);
+      const reveal = clamp(1 - (distance - 24) / 150);
+      pill.style.opacity = reveal.toFixed(3);
+      pill.style.transform = `translateX(${((reveal - 1) * 4).toFixed(1)}px) scale(${(0.95 + reveal * 0.05).toFixed(3)})`;
+    }
+  }
+
+  function queueLanguages() {
+    if (langFrame) return;
+    langFrame = requestAnimationFrame(revealLanguages);
+  }
+
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    px = event.clientX;
+    py = event.clientY;
+    hasPointer = true;
+    queueLanguages();
+  }, { passive: true });
+
+  addEventListener("scroll", () => {
+    if (hasPointer) queueLanguages();
+  }, { passive: true });
+
+  document.addEventListener("pointerleave", () => {
+    hasPointer = false;
+    for (const { pill } of codeTargets) {
+      pill.style.opacity = "0";
+      pill.style.transform = "translateX(-4px) scale(0.95)";
+    }
+  });
+}

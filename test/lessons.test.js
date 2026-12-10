@@ -72,6 +72,7 @@ test("highlights fenced code and escapes unknown languages", async () => {
   try {
     const [lesson] = await loadLessons(url);
     expect(lesson.html).toContain('class="hljs language-bash"');
+    expect(lesson.html).toContain('data-language="bash"');
     expect(lesson.html).toContain("hljs-keyword");
     expect(lesson.html).toContain("&lt;script&gt;");
     expect(lesson.html).not.toContain("<script>");

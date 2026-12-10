@@ -36,7 +36,8 @@ marked.use({
         ? hljs.highlight(token.text, { language, ignoreIllegals: true }).value
         : escapeHtml(token.text);
       const className = known ? `hljs language-${language}` : "hljs";
-      return `<pre><code class="${className}">${body}</code></pre>`;
+      const lang = language ? ` data-language="${escapeHtml(language)}"` : "";
+      return `<pre${lang}><code class="${className}">${body}</code></pre>`;
     },
   },
 });
