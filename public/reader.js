@@ -201,19 +201,31 @@ if (crumb) {
     const enter = () => {
       span.textContent = text;
       if (!animate || reduce) return;
-      animate(span, {
-        opacity: [0, 1],
-        y: [10, 0],
-        filter: ["blur(4px)", "blur(0px)"],
-      }, { duration: 0.2, ease });
+      span.style.opacity = "0";
+      span.style.transform = "translateY(14px)";
+      span.style.filter = "blur(4px)";
+      animate(span, { y: 0 }, {
+        type: "spring",
+        stiffness: 180,
+        damping: 8,
+        mass: 1,
+      });
+      animate(span, { opacity: [0, 1] }, {
+        duration: 0.25,
+        ease: [0.2, 0, 0, 1],
+      });
+      animate(span, { filter: ["blur(4px)", "blur(0px)"] }, {
+        duration: 0.5,
+        ease: [0.2, 0, 0, 1],
+      });
     };
     if (span.textContent && animate && !reduce) {
       animate(span, {
         opacity: [1, 0],
-        y: [0, -8],
+        y: [0, -10],
         filter: ["blur(0px)", "blur(4px)"],
-      }, { duration: 0.15, ease: "easeIn" });
-      timers.set(span, setTimeout(enter, 150));
+      }, { duration: 0.3, ease: [0.4, 0, 1, 1] });
+      timers.set(span, setTimeout(enter, 300));
     } else {
       enter();
     }
@@ -227,12 +239,12 @@ if (crumb) {
     }
     animate(span, {
       opacity: [1, 0],
-      y: [0, -8],
+      y: [0, -10],
       filter: ["blur(0px)", "blur(4px)"],
-    }, { duration: 0.15, ease: "easeIn" });
+    }, { duration: 0.3, ease: [0.4, 0, 1, 1] });
     setTimeout(() => {
       for (const node of nodes) node.remove();
-    }, 150);
+    }, 310);
   }
 
   let hoverY = null;
