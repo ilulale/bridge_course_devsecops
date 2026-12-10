@@ -2,12 +2,17 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import { lessons } from "./routes/lessons.js";
 
+const motionBundle = fileURLToPath(new URL("../node_modules/motion/dist/motion.js", import.meta.url));
+
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("view engine", "ejs");
   app.set("views", fileURLToPath(new URL("../views/", import.meta.url)));
   app.use(express.static(fileURLToPath(new URL("../public/", import.meta.url))));
+  app.get("/vendor/motion.js", (req, res) => {
+    res.sendFile(motionBundle, { maxAge: "365d", immutable: true });
+  });
 
   app.get("/health", (req, res) => res.json({ ok: true }));
   app.use(lessons);

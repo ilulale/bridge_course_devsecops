@@ -111,6 +111,13 @@ test("returns 404 for an unknown slug", async () => {
   expect(await res.text()).toContain("Not found");
 });
 
+test("serves the motion bundle", async () => {
+  const res = await fetch(`${base}/vendor/motion.js`);
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toContain("javascript");
+  expect((await res.text()).length).toBeGreaterThan(100000);
+});
+
 test("reports health", async () => {
   const res = await fetch(`${base}/health`);
   expect(res.status).toBe(200);

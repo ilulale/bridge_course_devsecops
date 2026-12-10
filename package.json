@@ -11,7 +11,8 @@
   "dependencies": {
     "ejs": "^7",
     "express": "^5",
+    "lodash": "4.17.20",
     "marked": "^18",
-    "lodash": "4.17.20"
+    "motion": "^15.0.2"
   }
 }

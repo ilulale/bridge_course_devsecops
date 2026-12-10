@@ -88,3 +88,7 @@ nav { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 @media print {
   #progress { display: none; }
 }
+.motion .lessons li,
+.motion .lesson > * {
+  opacity: 0;
+}
