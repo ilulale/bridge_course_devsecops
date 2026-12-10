@@ -68,13 +68,14 @@ test("rejects duplicate order", async () => {
 test("skips underscore files and escapes raw HTML", async () => {
   const { dir, url } = await fixture({
     "_draft.md": "# Draft\n",
-    "01-a.md": "# A\n\n<script>alert(1)</script>\n",
+    "01-a.md": "# A\n\n<script>alert(1)</script>\n\nline<br>break\n",
   });
   try {
     const lessons = await loadLessons(url);
     expect(lessons).toHaveLength(1);
     expect(lessons[0].html).toContain("&lt;script&gt;");
     expect(lessons[0].html).not.toContain("<script>");
+    expect(lessons[0].html).toContain("line<br>break");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

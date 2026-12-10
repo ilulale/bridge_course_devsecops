@@ -102,7 +102,7 @@ Serving:
 - `/` and `/lessons` render the ordered list. `/lessons/:slug` renders `marked.parse(body)` inside `views/lesson.ejs`.
 - Unknown slug returns 404.
 - The route looks the slug up in the index. Never join a request value into a filesystem path.
-- Lesson markdown is trusted content. Keep the `marked` default HTML behavior: raw HTML in lesson files stays escaped. XSS lessons live in request input (`/lessons?q=`), not in lesson files.
+- Lesson markdown is trusted content. Raw HTML in lesson files stays escaped, except `<br>`, which is allowed for line breaks inside table cells. XSS lessons live in request input (`/lessons?q=`), not in lesson files.
 - `Dockerfile` already copies `lessons/` into the image.
 
 Tests: loader rejects duplicate slug, duplicate order, and bad file names; route returns 200 for a known slug and 404 for an unknown one; index order follows `order`, then numeric prefix.

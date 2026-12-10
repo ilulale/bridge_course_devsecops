@@ -5,11 +5,14 @@ const DEFAULT_DIR = new URL("../lessons/", import.meta.url);
 const NAME = /^(\d+)-([a-z0-9-]+)\.md$/;
 const cache = new Map();
 const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const BR = /^<br\s*\/?>$/i;
 
 marked.use({
   renderer: {
     html(token) {
-      return String(token.text ?? token).replace(/[&<>"']/g, (char) => ENTITIES[char]);
+      const raw = String(token.text ?? token);
+      if (BR.test(raw.trim())) return "<br>";
+      return raw.replace(/[&<>"']/g, (char) => ENTITIES[char]);
     },
   },
 });
