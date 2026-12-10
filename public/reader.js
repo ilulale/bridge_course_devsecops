@@ -223,3 +223,48 @@ if (crumb) {
   addEventListener("resize", queueCrumb);
   renderCrumb();
 }
+
+const back = document.querySelector("header .back");
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+if (back && finePointer) {
+  let pointerX = 0;
+  let pointerY = 0;
+  let hasPointer = false;
+  let revealFrame = 0;
+
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+
+  function revealBack() {
+    revealFrame = 0;
+    if (!hasPointer) return;
+    const rect = header.getBoundingClientRect();
+    const distance = Math.max(rect.top - pointerY, 0, pointerY - rect.bottom);
+    const reveal = clamp(1 - (distance - 24) / 216);
+    back.style.opacity = reveal.toFixed(3);
+    back.style.transform = `translateX(${((reveal - 1) * 6).toFixed(1)}px) scale(${(0.9 + reveal * 0.1).toFixed(3)})`;
+  }
+
+  function queueReveal() {
+    if (revealFrame) return;
+    revealFrame = requestAnimationFrame(revealBack);
+  }
+
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+    hasPointer = true;
+    queueReveal();
+  }, { passive: true });
+
+  addEventListener("scroll", () => {
+    if (hasPointer) queueReveal();
+  }, { passive: true });
+
+  document.addEventListener("pointerleave", () => {
+    hasPointer = false;
+    back.style.opacity = "0";
+    back.style.transform = "translateX(-6px) scale(0.9)";
+  });
+}
