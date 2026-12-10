@@ -43,15 +43,3 @@ Every stage runs on the same starter app. The app is the constant. The pipeline 
 | End-to-end walkthrough | 25 | Commit to merge explained clearly, every group member speaks |
 | Remediation and defense | 25 | A failed run, its root cause, the exact fix, and correct answers to questions |
 
-## The starter repository is deliberately broken
-
-- A hardcoded credential in source.
-- A SQL query built by string concatenation.
-- An outdated base image.
-- A dependency with a known CVE.
-
-Each flaw exists so a gate has something to catch.
-
-- Do not fix a flaw before the lab that scans for it.
-- The failing run is your evidence in the final demonstration.
-- Removing the flaw early destroys that evidence.
