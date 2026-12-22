@@ -97,13 +97,15 @@ bun test
 
 ## Pipeline for the lesson server
 
-- Every pull request runs install, tests, and a container build without pushing.
-- Every push to `main` runs the same checks, builds the image, scans it, and pushes a tagged image.
+- Every pull request and every push to `main` runs install, tests, image build, container smoke test, and a non-root user check.
+- The workflow publishes nothing. The built image stays on the runner.
+- Later stages add image scanning, a registry push on `main` with a commit SHA tag, and deployment behind an approval gate.
 - Tags include the commit SHA. The same image digest moves through each later stage.
-- Deployment waits on a production environment with a required reviewer.
 - Security gates run before the push so a failing image never enters the registry.
 
 ### Workflow example
+
+The repository workflow is [`.github/workflows/ci.yml`](https://github.com/ilulale/bridge_course_devsecops/blob/main/.github/workflows/ci.yml). It runs on every pull request to `main` and every push to `main`.
 
 ```yaml
 name: ci
@@ -123,14 +125,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: bun test
+        with:
+          bun-version: 1.4.5
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Run tests
+        run: bun test
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t lesson-server:ci .
+      - name: Start container and smoke test
+        run: |
+          docker run -d --name lesson-server -p 127.0.0.1:3000:3000 lesson-server:ci
+          for attempt in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:3000/health > /dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/health
+          curl -fsS http://127.0.0.1:3000/lessons/containers-and-images > /dev/null
+      - name: Verify container user
+        run: test "$(docker run --rm lesson-server:ci id -u)" = "1000"
+      - name: Stop container
+        if: always()
+        run: docker rm -f lesson-server
 ```
 
 - `pull_request` verifies the proposed change before merge.
-- `push` on `main` runs after the merge and owns the publish steps.
+- `push` on `main` re-verifies the merged commit.
 - `permissions` limits the workflow token to reading the repository.
-- The `test` job declares no publish step. A separate job adds the image build and push under its own condition.
+- The `test` job runs two tasks. Task 1 installs from the lockfile. Task 2 runs the test suite.
+- The `build` job declares `needs: test`. It waits for a green test job and runs only then.
+- Task 3 builds the image from the root `Dockerfile` and keeps it on the runner.
+- Task 4 starts the container, waits for `/health`, and requests the containers lesson page.
+- Task 5 reads `id -u` from a fresh container of the same image and requires `1000`, matching `USER bun`.
+- The final step removes the container even when an earlier step failed.
+- No step pushes the image. Publishing starts after this workflow has a registry target and a scan stage.
 
 ### Stage order
 

@@ -4,7 +4,7 @@ Lesson server for a three-day DevSecOps bridge course. The app serves course les
 
 ## Status
 
-Early scaffold. Working today: lesson loading and rendering, the reader controls, case pages, the reference Dockerfile, and the test suite. CI, Kubernetes manifests, and the planted security labs are planned, not built yet.
+Early scaffold. Working today: lesson loading and rendering, the reader controls, case pages, the reference Dockerfile, the test suite, and the CI workflow. Kubernetes manifests and the planted security labs are planned, not built yet.
 
 ## Requirements
 
@@ -45,6 +45,7 @@ docker run --rm -p 3000:3000 lesson-server:local
 ## Layout
 
 ```
+.github/        CI workflow
 lessons/        markdown lessons, one file per lesson
 cases/          Docker case studies linked from lesson 2
 src/            server, lesson loader, routes
