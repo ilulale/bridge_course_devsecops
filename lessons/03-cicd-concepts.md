@@ -93,12 +93,17 @@ bun test
 
 - `bun install --frozen-lockfile` fails when the lockfile does not match the manifest.
 - `bun test` exits non-zero on any failing test.
+- `bun test` discovers every `*.test.js` file under `test/`.
+- `test/unit.test.js` holds unit tests for pure functions, such as `splitFrontmatter`.
+- `test/lessons.test.js` holds loader tests and HTTP route tests.
+- The `test` job runs both files in one `bun test` command.
 - Failed jobs stop before the build and publish stages.
 
 ## Pipeline for the lesson server
 
 - Every pull request and every push to `main` runs install, tests, image build, container smoke test, and a non-root user check.
-- The workflow publishes nothing. The built image stays on the runner.
+- Every push to `main` exports the image archive and attaches it to a GitHub release.
+- The release asset is a gzipped image archive. No step pushes to a container registry.
 - Later stages add image scanning, a registry push on `main` with a commit SHA tag, and deployment behind an approval gate.
 - Tags include the commit SHA. The same image digest moves through each later stage.
 - Security gates run before the push so a failing image never enters the registry.

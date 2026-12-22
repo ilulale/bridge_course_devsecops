@@ -111,8 +111,11 @@ The `test` job runs on `ubuntu-latest`. Its four steps prepare the runner and ru
 | 1 | `actions/checkout@v4` | Downloads the repository at the triggering commit onto the runner. |
 | 2 | `oven-sh/setup-bun@v2` with `bun-version: 1.4.5` | Installs Bun 1.4.5 and puts `bun` on `PATH`. |
 | 3 | `bun install --frozen-lockfile` | Task 1. Installs dependencies from `bun.lock`. The step fails if the lockfile does not match `package.json`. |
-| 4 | `bun test` | Task 2. Runs the test suite. The step exits non-zero when any test fails. |
+| 4 | `bun test` | Task 2. Runs every `*.test.js` file under `test/`, including `test/unit.test.js` and `test/lessons.test.js`. The step exits non-zero when any test fails. |
 
+- `test/unit.test.js` holds unit tests for pure functions, such as `splitFrontmatter`.
+- `test/lessons.test.js` holds loader tests and HTTP route tests.
+- Bun discovers both files from the `*.test.js` suffix, so the first job runs every test with one command.
 - A failure in Task 1 stops the job before Task 2.
 - A failure in Task 2 marks the `test` job failed.
 - The `build` job does not start unless the `test` job succeeds.
