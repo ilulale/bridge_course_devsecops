@@ -6,7 +6,7 @@ back: /lessons/cicd-concepts
 
 # CI workflow job by job
 
-The workflow runs on every pull request to `main` and every push to `main`. It contains three jobs and six tasks.
+The workflow runs on every pull request to `main` and every push to `main`. It contains three jobs and seven tasks.
 
 ```yaml
 name: ci
@@ -69,11 +69,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     steps:
       - name: Download image artifact
         uses: actions/download-artifact@v7
         with:
           name: lesson-server-image
+      - name: Load image
+        run: docker load -i "lesson-server-${GITHUB_SHA}.tar.gz"
+      - name: Log in to GHCR
+        env:
+          REGISTRY: ghcr.io
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login "$REGISTRY" -u "${{ github.actor }}" --password-stdin
+      - name: Tag and push image
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          TAG: ${{ github.sha }}
+        run: |
+          IMAGE="${IMAGE,,}"
+          docker tag lesson-server:ci "$IMAGE:$TAG"
+          docker tag lesson-server:ci "$IMAGE:latest"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,12 +113,13 @@ jobs:
 | `on.pull_request` | `branches: [main]` | Starts the `test` and `build` jobs when a pull request targets `main`. |
 | `on.push` | `branches: [main]` | Starts `test`, `build`, and `release` when a commit lands on `main`. |
 | `permissions` | `contents: read` | Gives every job read access to repository contents by default. |
-| `release.permissions` | `contents: write` | Gives only the `release` job write access to repository contents. |
+| `release.permissions` | `contents: write`, `packages: write` | Gives only the `release` job write access to repository contents and packages. |
 
 - A pull request verifies the proposed change before merge and stops after the `build` job.
 - A push to `main` re-verifies the merged commit and runs the `release` job.
+- The `release` job pushes the image to GHCR and attaches the image archive to a GitHub release.
 - The `release` job cannot start on a pull request because of its `if` condition.
-- Neither job pushes the image to a container registry.
+- A pull request stops after the `build` job and never pushes to the registry.
 
 ## test job
 
@@ -144,21 +163,26 @@ The `build` job declares `needs: test`. It starts on a fresh `ubuntu-latest` run
 
 ## release job
 
-The `release` job runs only when a commit is pushed to `main`. It declares `needs: build` and requests `contents: write`.
+The `release` job runs only when a commit is pushed to `main`. It declares `needs: build` and requests `contents: write` and `packages: write`.
 
 | Step | Action or command | Effect |
 |---|---|---|
 | 1 | `actions/download-artifact@v7` | Downloads the `lesson-server-image` artifact into the release runner workspace. |
-| 2 | `gh release create` or `gh release upload` | Creates GitHub release tag `build-<run_number>` at the commit and attaches the image archive. |
+| 2 | `docker load -i lesson-server-${GITHUB_SHA}.tar.gz` | Restores the image as `lesson-server:ci` from the downloaded archive. |
+| 3 | `docker login ghcr.io` | Logs in with `github.actor` and the job `GITHUB_TOKEN` over standard input. |
+| 4 | `docker tag` and `docker push` | Task 7. Pushes the image as `ghcr.io/<owner>/<repo>:<full-sha>` and `:latest`. |
+| 5 | `gh release create` or `gh release upload` | Creates GitHub release tag `build-<run_number>` at the commit and attaches the image archive. |
 
 - The tag uses `GITHUB_RUN_NUMBER`, such as `build-42`.
 - `--target "$GITHUB_SHA"` points the release tag at the commit that passed the workflow.
 - A rerun finds the existing release with `gh release view` and replaces the asset with `gh release upload --clobber`.
-- `GH_TOKEN` receives the job token, which now has `contents: write`.
+- `GH_TOKEN` receives the job token, which now has `contents: write` and `packages: write`.
 - `GH_REPO` sets the target repository to `owner/name` because the release job has no checkout.
 - The release asset is a gzipped Docker image tarball. Restore it with `docker load -i lesson-server-<sha>.tar.gz`.
 - Release assets appear under the repository Releases page.
-- The workflow does not push to a container registry. The release asset is the published artifact.
+- The registry image uses the full commit SHA tag and the movable `latest` tag.
+- The package is linked to the repository after the first successful push with `GITHUB_TOKEN`.
+- A package created earlier with a PAT needs repository write access under Manage Actions access before the job can push a new version.
 
 ## Failure and cleanup
 
@@ -166,4 +190,5 @@ The `release` job runs only when a commit is pushed to `main`. It declares `need
 - The `Stop container` step uses `if: always()`, so it attempts cleanup after a failed smoke test.
 - A failed `test` or `build` job skips the `release` job because of `needs`.
 - Each job receives a fresh runner. The uploaded artifact is the only file transferred from `build` to `release`.
-- A pull request never creates a release because the `release` job condition accepts only pushes to `main`.
+- A failed registry push skips the GitHub release step because both run in the `release` job.
+- A pull request never creates a release or registry package because the `release` job condition accepts only pushes to `main`.

@@ -102,9 +102,9 @@ bun test
 ## Pipeline for the lesson server
 
 - Every pull request and every push to `main` runs install, tests, image build, container smoke test, and a non-root user check.
-- Every push to `main` exports the image archive and attaches it to a GitHub release.
-- The release asset is a gzipped image archive. No step pushes to a container registry.
-- Later stages add image scanning, a registry push on `main` with a commit SHA tag, and deployment behind an approval gate.
+- Every push to `main` pushes the image to GHCR and attaches the gzipped image archive to a GitHub release.
+- The registry push uses the full commit SHA and `latest` tags. The release asset keeps the same image archive.
+- Later stages add image scanning before the registry push and deployment behind an approval gate.
 - Tags include the commit SHA. The same image digest moves through each later stage.
 - Security gates run before the push so a failing image never enters the registry.
 
@@ -173,11 +173,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     steps:
       - name: Download image artifact
         uses: actions/download-artifact@v7
         with:
           name: lesson-server-image
+      - name: Load image
+        run: docker load -i "lesson-server-${GITHUB_SHA}.tar.gz"
+      - name: Log in to GHCR
+        env:
+          REGISTRY: ghcr.io
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login "$REGISTRY" -u "${{ github.actor }}" --password-stdin
+      - name: Tag and push image
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          TAG: ${{ github.sha }}
+        run: |
+          IMAGE="${IMAGE,,}"
+          docker tag lesson-server:ci "$IMAGE:$TAG"
+          docker tag lesson-server:ci "$IMAGE:latest"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -192,7 +210,7 @@ jobs:
           fi
 ```
 
-- [CI workflow job by job](/cases/ci-workflow-walkthrough) explains the triggers, permissions, jobs, and artifact release.
+- [CI workflow job by job](/cases/ci-workflow-walkthrough) explains the triggers, permissions, jobs, registry push, and release artifact.
 
 ### Stage order
 

@@ -58,11 +58,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     steps:
       - name: Download image artifact
         uses: actions/download-artifact@v7
         with:
           name: lesson-server-image
+      - name: Load image
+        run: docker load -i "lesson-server-${GITHUB_SHA}.tar.gz"
+      - name: Log in to GHCR
+        env:
+          REGISTRY: ghcr.io
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login "$REGISTRY" -u "${{ github.actor }}" --password-stdin
+      - name: Tag and push image
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          TAG: ${{ github.sha }}
+        run: |
+          IMAGE="${IMAGE,,}"
+          docker tag lesson-server:ci "$IMAGE:$TAG"
+          docker tag lesson-server:ci "$IMAGE:latest"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
