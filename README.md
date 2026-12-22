@@ -4,7 +4,7 @@ Lesson server for a three-day DevSecOps bridge course. The app serves course les
 
 ## Status
 
-Early scaffold. Working today: lesson loading and rendering, the reader controls, and the test suite. CI, Docker, Kubernetes manifests, and the planted security labs are planned, not built yet.
+Early scaffold. Working today: lesson loading and rendering, the reader controls, case pages, the reference Dockerfile, and the test suite. CI, Kubernetes manifests, and the planted security labs are planned, not built yet.
 
 ## Requirements
 
@@ -21,6 +21,13 @@ Open http://127.0.0.1:3000/. Set `HOST` and `PORT` to change the bind address. I
 
 ```bash
 bun test
+```
+
+## Run in Docker
+
+```bash
+docker build -t lesson-server:local .
+docker run --rm -p 3000:3000 lesson-server:local
 ```
 
 ## Routes

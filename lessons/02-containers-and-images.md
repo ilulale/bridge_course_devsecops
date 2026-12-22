@@ -95,6 +95,8 @@ docker pull oven/bun:1-alpine
 - Declare the listening port and add a [health check](/cases/runtime-hardening).
 - Keep [one process](/cases/runtime-hardening) per container.
 
+The repository ships this Dockerfile at its root: [Dockerfile](https://github.com/ilulale/bridge_course_devsecops/blob/main/Dockerfile).
+
 ```dockerfile
 FROM oven/bun:1-alpine AS deps
 WORKDIR /app
@@ -107,9 +109,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json bun.lock ./
 COPY src ./src
 COPY lessons ./lessons
+COPY cases ./cases
 COPY views ./views
 COPY public ./public
-COPY cases ./cases
 USER bun
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
