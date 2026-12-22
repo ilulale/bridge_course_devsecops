@@ -115,6 +115,57 @@ curl http://127.0.0.1:3000/health
 - The container check confirms the registry image starts and serves `/health`.
 - The same digest can be pulled by another group member after `docker login ghcr.io`.
 
+## Automated push with GitHub Actions
+
+The repository workflow [`.github/workflows/publish.yml`](https://github.com/ilulale/bridge_course_devsecops/blob/main/.github/workflows/publish.yml) builds the image and pushes it to GHCR on every push to `main` and on manual dispatch.
+
+```yaml
+name: publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Log in to GHCR
+        env:
+          REGISTRY: ghcr.io
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login "$REGISTRY" -u "${{ github.actor }}" --password-stdin
+      - name: Build and push image
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          TAG: ${{ github.sha }}
+        run: |
+          IMAGE="${IMAGE,,}"
+          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
+```
+
+- The workflow has no pull request trigger, so a pull request never publishes an image.
+- The top-level `permissions` block limits the token to reading repository contents.
+- The `publish` job adds `packages: write`, which lets `GITHUB_TOKEN` push packages to GHCR.
+- `github.token` replaces the manual PAT. The token expires when the job ends and is not stored in the repository.
+- `docker login` uses `github.actor` as the username and reads the token from standard input.
+- `IMAGE="${IMAGE,,}"` lowercases the owner and repository name because GHCR image paths must be lowercase.
+- The workflow tags the image with the full commit SHA and with `latest`.
+- The SHA tag points at one commit and stays fixed. The `latest` tag moves to the newest push on `main`.
+- `docker push` uploads the same image layers under both tags.
+- A manual run starts the same job through `workflow_dispatch`.
+- The image package appears under the repository Packages page after the first successful run.
+
 ## Common errors
 
 | Error | Cause | Resolution |
