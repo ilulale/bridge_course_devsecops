@@ -142,6 +142,11 @@ test("serves case studies and links them from lesson 2", async () => {
   const lesson = await (await fetch(`${base}/lessons/containers-and-images`)).text();
   expect(lesson).toContain('href="/cases/base-image"');
   expect(lesson).toContain('href="/cases/runtime-hardening"');
+  expect(lesson).toContain('href="/cases/dockerfile-walkthrough"');
+
+  const walkthrough = await fetch(`${base}/cases/dockerfile-walkthrough`);
+  expect(walkthrough.status).toBe(200);
+  expect(await walkthrough.text()).toContain("Runtime stage");
 
   const page = await fetch(`${base}/cases/base-image`);
   expect(page.status).toBe(200);

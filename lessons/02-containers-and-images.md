@@ -119,10 +119,7 @@ HEALTHCHECK CMD wget -qO- http://127.0.0.1:3000/health || exit 1
 CMD ["bun", "src/server.js"]
 ```
 
-- `--frozen-lockfile` fails the build when the lockfile does not match the manifest.
-- `USER bun` drops root privileges. The `oven/bun` image ships that user.
-- `HEALTHCHECK` gives Docker and orchestrators a readiness signal.
-- Exec form `CMD` passes arguments directly without a shell.
+- [Dockerfile line by line](/cases/dockerfile-walkthrough) explains every instruction in the reference image.
 
 ## Build context and ignore files
 
