@@ -167,6 +167,20 @@ test("serves case studies and links them from lesson 2", async () => {
   expect((await fetch(`${base}/cases/nope`)).status).toBe(404);
 });
 
+test("serves the CI workflow walkthrough and links it from lesson 3", async () => {
+  const lesson = await (await fetch(`${base}/lessons/cicd-concepts`)).text();
+  expect(lesson).toContain('href="/cases/ci-workflow-walkthrough"');
+
+  const res = await fetch(`${base}/cases/ci-workflow-walkthrough`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  expect(html).toContain("Task 5");
+  expect(html).toContain('class="back" href="/lessons/cicd-concepts"');
+
+  const docker = await (await fetch(`${base}/cases/dockerfile-walkthrough`)).text();
+  expect(docker).toContain('class="back" href="/lessons/containers-and-images"');
+});
+
 test("returns 404 for an unknown slug", async () => {
   const res = await fetch(`${base}/lessons/nope`);
   expect(res.status).toBe(404);

@@ -77,6 +77,7 @@ export async function loadLessons(dir = DEFAULT_DIR) {
       order: meta.order ?? Number(match[1]),
       title: meta.title ?? titleFrom(body) ?? slug,
       summary: meta.summary ?? "",
+      back: meta.back ?? "",
       body,
       raw,
       html: marked.parse(body),

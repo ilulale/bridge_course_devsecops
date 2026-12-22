@@ -155,16 +155,7 @@ jobs:
         run: docker rm -f lesson-server
 ```
 
-- `pull_request` verifies the proposed change before merge.
-- `push` on `main` re-verifies the merged commit.
-- `permissions` limits the workflow token to reading the repository.
-- The `test` job runs two tasks. Task 1 installs from the lockfile. Task 2 runs the test suite.
-- The `build` job declares `needs: test`. It waits for a green test job and runs only then.
-- Task 3 builds the image from the root `Dockerfile` and keeps it on the runner.
-- Task 4 starts the container, waits for `/health`, and requests the containers lesson page.
-- Task 5 reads `id -u` from a fresh container of the same image and requires `1000`, matching `USER bun`.
-- The final step removes the container even when an earlier step failed.
-- No step pushes the image. Publishing starts after this workflow has a registry target and a scan stage.
+- [CI workflow job by job](/cases/ci-workflow-walkthrough) explains the triggers, permissions, jobs, and five tasks in the workflow.
 
 ### Stage order
 

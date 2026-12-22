@@ -31,7 +31,7 @@ cases.get("/cases/:slug", async (req, res, next) => {
   try {
     const page = (await getCases()).find((item) => item.slug === req.params.slug);
     if (!page) return res.status(404).render("not-found", { slug: req.params.slug });
-    res.render("case", { page, back: BACK });
+    res.render("case", { page, back: page.back || BACK });
   } catch (err) {
     next(err);
   }
