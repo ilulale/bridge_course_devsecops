@@ -138,8 +138,14 @@ test("links to the neighbouring lessons", async () => {
   expect(third).toContain('class="lesson-nav-item next"');
   expect(third).toContain('href="/lessons/cicd-concepts"');
 
-  const last = await (await fetch(`${base}/lessons/cicd-concepts`)).text();
+  const fourth = await (await fetch(`${base}/lessons/cicd-concepts`)).text();
+  expect(fourth).toContain('class="lesson-nav-item previous"');
+  expect(fourth).toContain('class="lesson-nav-item next"');
+  expect(fourth).toContain('href="/lessons/registry-and-first-push"');
+
+  const last = await (await fetch(`${base}/lessons/registry-and-first-push`)).text();
   expect(last).toContain('class="lesson-nav-item previous"');
+  expect(last).toContain('href="/lessons/cicd-concepts"');
   expect(last).not.toContain('class="lesson-nav-item next"');
 });
 
