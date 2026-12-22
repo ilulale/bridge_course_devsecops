@@ -42,3 +42,24 @@ if (!window.Motion) {
     });
   }
 }
+
+{
+  const rootEl = document.documentElement;
+  if (rootEl.dataset.turn) {
+    setTimeout(() => { delete rootEl.dataset.turn; }, 1000);
+  }
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest("a[href]");
+    if (!anchor) return;
+    if (anchor.target && anchor.target !== "_self") return;
+    if (anchor.hasAttribute("download")) return;
+    const url = new URL(anchor.href, location.href);
+    if (url.origin !== location.origin) return;
+    if (url.pathname === location.pathname && url.search === location.search) return;
+    const backwards = anchor.classList.contains("previous") || anchor.classList.contains("back") || url.pathname === "/" || url.pathname === "/lessons";
+    try {
+      sessionStorage.setItem("page-turn", backwards ? "back" : "forward");
+    } catch {}
+  });
+}

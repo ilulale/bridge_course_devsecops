@@ -604,3 +604,69 @@ header .back:focus-visible {
 .code-block.is-copied pre {
   animation: code-border-pulse 450ms ease-out;
 }
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) {
+    animation: none;
+  }
+  ::view-transition-image-pair(root) {
+    perspective: 1600px;
+    transform-style: preserve-3d;
+  }
+  html[data-turn="forward"]::view-transition-old(root),
+  html[data-turn="back"]::view-transition-old(root) {
+    z-index: 2;
+    mix-blend-mode: normal;
+    backface-visibility: hidden;
+    animation-duration: 640ms;
+    animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1);
+    animation-fill-mode: both;
+  }
+  html[data-turn="forward"]::view-transition-old(root) {
+    transform-origin: 100% 0%;
+    animation-name: page-turn-forward;
+  }
+  html[data-turn="back"]::view-transition-old(root) {
+    transform-origin: 0% 0%;
+    animation-name: page-turn-back;
+  }
+  html[data-turn="forward"]::view-transition-new(root),
+  html[data-turn="back"]::view-transition-new(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: page-shadow-lift 640ms ease-out both;
+  }
+}
+
+@keyframes page-turn-forward {
+  0% { transform: translate3d(0, 0, 0) rotateY(0deg) rotateZ(0deg) rotateX(0deg); filter: brightness(1); }
+  25% { transform: translate3d(-10%, 0, 0) rotateY(18deg) rotateZ(-2deg) rotateX(3deg); filter: brightness(0.96); }
+  55% { transform: translate3d(-38%, -1%, 0) rotateY(48deg) rotateZ(-5deg) rotateX(7deg); filter: brightness(0.9); }
+  80% { transform: translate3d(-82%, -3%, 0) rotateY(88deg) rotateZ(-9deg) rotateX(10deg); filter: brightness(0.82); }
+  100% { transform: translate3d(-120%, -5%, 0) rotateY(125deg) rotateZ(-12deg) rotateX(12deg); filter: brightness(0.75); }
+}
+
+@keyframes page-turn-back {
+  0% { transform: translate3d(0, 0, 0) rotateY(0deg) rotateZ(0deg) rotateX(0deg); filter: brightness(1); }
+  25% { transform: translate3d(10%, 0, 0) rotateY(-18deg) rotateZ(2deg) rotateX(3deg); filter: brightness(0.96); }
+  55% { transform: translate3d(38%, -1%, 0) rotateY(-48deg) rotateZ(5deg) rotateX(7deg); filter: brightness(0.9); }
+  80% { transform: translate3d(82%, -3%, 0) rotateY(-88deg) rotateZ(9deg) rotateX(10deg); filter: brightness(0.82); }
+  100% { transform: translate3d(120%, -5%, 0) rotateY(-125deg) rotateZ(12deg) rotateX(12deg); filter: brightness(0.75); }
+}
+
+@keyframes page-shadow-lift {
+  0% { filter: brightness(0.82); }
+  100% { filter: brightness(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

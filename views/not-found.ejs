@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Not found</title>
 <link rel="stylesheet" href="/style.css">
+<script>
+try {
+  const turn = sessionStorage.getItem("page-turn");
+  if (turn === "forward" || turn === "back") {
+    document.documentElement.dataset.turn = turn;
+    sessionStorage.removeItem("page-turn");
+  }
+} catch {}
+</script>
 </head>
 <body>
 <header><a href="/">DevSecOps Course</a></header>

@@ -12,6 +12,13 @@ try {
   const size = localStorage.getItem("size");
   if (size === "compact" || size === "comfortable") document.documentElement.dataset.size = size;
 } catch {}
+try {
+  const turn = sessionStorage.getItem("page-turn");
+  if (turn === "forward" || turn === "back") {
+    document.documentElement.dataset.turn = turn;
+    sessionStorage.removeItem("page-turn");
+  }
+} catch {}
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
 </script>
 </head>
