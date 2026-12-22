@@ -20,7 +20,12 @@ function sectionBlocks() {
   if (!main) return [];
   const blocks = [];
   for (const child of main.children) {
-    if (child.classList.contains("lessons")) {
+    if (child.classList.contains("day-group")) {
+      const label = child.querySelector(".day-label");
+      if (label) blocks.push([label]);
+      const list = child.querySelector(".lessons");
+      if (list) for (const row of list.children) blocks.push([row]);
+    } else if (child.classList.contains("lessons")) {
       for (const row of child.children) blocks.push([row]);
     } else {
       blocks.push([child]);

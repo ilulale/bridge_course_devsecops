@@ -292,6 +292,28 @@ header .back:focus-visible {
   display: none;
 }
 
+.day-group + .day-group {
+  margin-top: 40px;
+}
+.day-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  font-family: "Spline Sans Mono", ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--outline);
+}
+.day-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--outline-variant);
+}
 .lessons {
   list-style: none;
   padding: 0;
@@ -415,6 +437,7 @@ header .back:focus-visible {
 }
 
 .motion .lessons li,
+.motion .day-label,
 .motion .lesson > *,
 .motion .lesson-nav,
 .motion main > h1 {

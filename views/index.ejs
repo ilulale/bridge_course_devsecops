@@ -19,19 +19,24 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
 <header><a href="/">DevSecOps Course</a></header>
 <main>
 <h1>Lessons</h1>
-<ol class="lessons">
-<% lessons.forEach((lesson, index) => { %>
-  <li>
-    <a href="/lessons/<%= lesson.slug %>">
-      <span class="number" aria-hidden="true"><%= String(index + 1).padStart(2, "0") %></span>
-      <span class="entry">
-        <strong><%= lesson.title %></strong>
-        <% if (lesson.summary) { %><span class="summary"><%= lesson.summary %></span><% } %>
-      </span>
-    </a>
-  </li>
-<% }) %>
-</ol>
+<% for (let start = 0; start < lessons.length; start += 6) { const day = start / 6 + 1; %>
+<section class="day-group" aria-labelledby="day-<%= day %>">
+  <h2 class="day-label" id="day-<%= day %>">Day <%= day %></h2>
+  <ol class="lessons">
+  <% lessons.slice(start, start + 6).forEach((lesson, offset) => { const index = start + offset; %>
+    <li>
+      <a href="/lessons/<%= lesson.slug %>">
+        <span class="number" aria-hidden="true"><%= String(index + 1).padStart(2, "0") %></span>
+        <span class="entry">
+          <strong><%= lesson.title %></strong>
+          <% if (lesson.summary) { %><span class="summary"><%= lesson.summary %></span><% } %>
+        </span>
+      </a>
+    </li>
+  <% }) %>
+  </ol>
+</section>
+<% } %>
 </main>
 <script src="/vendor/motion.js" defer></script>
 <script src="/animations.js" defer></script>
