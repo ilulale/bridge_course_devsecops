@@ -629,7 +629,3 @@ header .back:focus-visible {
   animation: code-border-pulse 450ms ease-out;
 }
 
-
-.lesson :where(h1, h2, h3, p, li) {
-  transform-origin: left center;
-}
