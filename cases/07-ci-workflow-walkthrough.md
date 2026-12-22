@@ -24,7 +24,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
@@ -37,7 +37,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build image
         run: docker build -t lesson-server:ci .
       - name: Start container and smoke test
@@ -57,7 +57,7 @@ jobs:
       - name: Export image artifact
         run: docker save lesson-server:ci | gzip > "lesson-server-${GITHUB_SHA}.tar.gz"
       - name: Upload image artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: lesson-server-image
           path: lesson-server-${{ github.sha }}.tar.gz
@@ -71,7 +71,7 @@ jobs:
       contents: write
     steps:
       - name: Download image artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: lesson-server-image
       - name: Publish GitHub release
@@ -108,7 +108,7 @@ The `test` job runs on `ubuntu-latest`. Its four steps prepare the runner and ru
 
 | Step | Action or command | Effect |
 |---|---|---|
-| 1 | `actions/checkout@v4` | Downloads the repository at the triggering commit onto the runner. |
+| 1 | `actions/checkout@v5` | Downloads the repository at the triggering commit onto the runner. |
 | 2 | `oven-sh/setup-bun@v2` with `bun-version: 1.4.5` | Installs Bun 1.4.5 and puts `bun` on `PATH`. |
 | 3 | `bun install --frozen-lockfile` | Task 1. Installs dependencies from `bun.lock`. The step fails if the lockfile does not match `package.json`. |
 | 4 | `bun test` | Task 2. Runs every `*.test.js` file under `test/`, including `test/unit.test.js` and `test/lessons.test.js`. The step exits non-zero when any test fails. |
@@ -126,13 +126,13 @@ The `build` job declares `needs: test`. It starts on a fresh `ubuntu-latest` run
 
 | Step | Action or command | Effect |
 |---|---|---|
-| 1 | `actions/checkout@v4` | Downloads the repository again because each job has a fresh runner filesystem. |
+| 1 | `actions/checkout@v5` | Downloads the repository again because each job has a fresh runner filesystem. |
 | 2 | `docker build -t lesson-server:ci .` | Task 3. Builds the root `Dockerfile` with the repository as context and tags the image `lesson-server:ci` on the runner. |
 | 3 | `docker run` and `curl` checks | Task 4. Starts the image, waits for `/health`, checks `/health`, and requests the containers lesson page. |
 | 4 | `test "$(docker run --rm lesson-server:ci id -u)" = "1000"` | Task 5. Starts a fresh container from the same image, reads the process user id, and fails unless the value is `1000`. |
 | 5 | `docker rm -f lesson-server` | Stops and removes the smoke-test container. Runs with `if: always()`. |
 | 6 | `docker save lesson-server:ci \| gzip > lesson-server-${GITHUB_SHA}.tar.gz` | Task 6. Exports the image filesystem and metadata to a compressed archive named for the commit. |
-| 7 | `actions/upload-artifact@v4` | Task 6. Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
+| 7 | `actions/upload-artifact@v6` | Task 6. Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
 
 - Task 4 publishes container port 3000 on `127.0.0.1:3000` only.
 - The retry loop allows 30 seconds for the server to answer `/health`.
@@ -148,7 +148,7 @@ The `release` job runs only when a commit is pushed to `main`. It declares `need
 
 | Step | Action or command | Effect |
 |---|---|---|
-| 1 | `actions/download-artifact@v4` | Downloads the `lesson-server-image` artifact into the release runner workspace. |
+| 1 | `actions/download-artifact@v7` | Downloads the `lesson-server-image` artifact into the release runner workspace. |
 | 2 | `gh release create` or `gh release upload` | Creates GitHub release tag `build-<run_number>` at the commit and attaches the image archive. |
 
 - The tag uses `GITHUB_RUN_NUMBER`, such as `build-42`.
