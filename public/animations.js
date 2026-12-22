@@ -126,3 +126,102 @@ if (motion && !reduceMotion) {
     setTimeout(() => { location.href = url.href; }, Math.max(total, 120));
   });
 }
+
+if (motion && !reduceMotion) {
+  let activeGroup = null;
+  let activeAnchor = null;
+  let lastPointer = null;
+  let frame = 0;
+  const zoomEase = [0.2, 0, 0, 1];
+
+  function sectionFor(heading, article) {
+    const children = [...article.children];
+    const start = children.indexOf(heading);
+    if (start === -1) return [heading];
+    const level = Number(heading.tagName[1]);
+    const maxLevel = Math.max(level, 2);
+    const group = [heading];
+    for (let i = start + 1; i < children.length; i++) {
+      const child = children[i];
+      const match = /^H([1-6])$/.exec(child.tagName);
+      if (match && Number(match[1]) <= maxLevel) break;
+      group.push(child);
+    }
+    return group;
+  }
+
+  function blockAt(target, article) {
+    const heading = target.closest("h1, h2, h3");
+    if (heading && article.contains(heading)) {
+      return { anchor: heading, group: sectionFor(heading, article) };
+    }
+    const item = target.closest("li");
+    if (item && article.contains(item)) {
+      return { anchor: item, group: [item] };
+    }
+    const paragraph = target.closest("p");
+    if (paragraph && article.contains(paragraph)) {
+      return { anchor: paragraph, group: [paragraph] };
+    }
+    return null;
+  }
+
+  function clearActive() {
+    if (!activeGroup) return;
+    motion.animate(activeGroup, { scale: 1 }, { duration: 0.18, ease: zoomEase });
+    activeGroup = null;
+    activeAnchor = null;
+  }
+
+  function updateFromPointer() {
+    if (!lastPointer) {
+      clearActive();
+      return;
+    }
+    const element = document.elementFromPoint(lastPointer.x, lastPointer.y);
+    const article = element?.closest(".lesson");
+    if (!article) {
+      clearActive();
+      return;
+    }
+    const block = blockAt(element, article);
+    if (!block) {
+      clearActive();
+      return;
+    }
+    if (block.anchor === activeAnchor) return;
+    if (activeGroup) {
+      motion.animate(activeGroup, { scale: 1 }, { duration: 0.18, ease: zoomEase });
+    }
+    activeAnchor = block.anchor;
+    activeGroup = block.group;
+    motion.animate(activeGroup, { scale: 1.006 }, { duration: 0.18, ease: zoomEase });
+  }
+
+  function schedule() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      updateFromPointer();
+    });
+  }
+
+  document.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
+    lastPointer = { x: event.clientX, y: event.clientY };
+    schedule();
+  }, { passive: true });
+
+  window.addEventListener("scroll", schedule, { passive: true });
+
+  window.addEventListener("pointerout", (event) => {
+    if (event.relatedTarget) return;
+    lastPointer = null;
+    schedule();
+  });
+
+  window.addEventListener("blur", () => {
+    lastPointer = null;
+    schedule();
+  });
+}
