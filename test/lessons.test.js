@@ -175,6 +175,8 @@ test("serves the CI workflow walkthrough and links it from lesson 3", async () =
   expect(res.status).toBe(200);
   const html = await res.text();
   expect(html).toContain("Task 5");
+  expect(html).toContain("<h2>release job</h2>");
+  expect(html).toContain("repository Releases page");
   expect(html).toContain('class="back" href="/lessons/cicd-concepts"');
 
   const docker = await (await fetch(`${base}/cases/dockerfile-walkthrough`)).text();

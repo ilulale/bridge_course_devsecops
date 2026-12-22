@@ -43,3 +43,34 @@ jobs:
       - name: Stop container
         if: always()
         run: docker rm -f lesson-server
+      - name: Export image artifact
+        run: docker save lesson-server:ci | gzip > "lesson-server-${GITHUB_SHA}.tar.gz"
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lesson-server-image
+          path: lesson-server-${{ github.sha }}.tar.gz
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: lesson-server-image
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+        run: |
+          asset="lesson-server-${GITHUB_SHA}.tar.gz"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$asset" --clobber
+          else
+            gh release create "$TAG" "$asset" --target "$GITHUB_SHA" --title "$TAG" --notes "Container image built from commit $GITHUB_SHA."
+          fi

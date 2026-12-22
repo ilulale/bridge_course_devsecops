@@ -6,7 +6,7 @@ back: /lessons/cicd-concepts
 
 # CI workflow job by job
 
-The workflow runs on every pull request to `main` and every push to `main`. It contains two jobs and five tasks.
+The workflow runs on every pull request to `main` and every push to `main`. It contains three jobs and six tasks.
 
 ```yaml
 name: ci
@@ -54,19 +54,52 @@ jobs:
       - name: Stop container
         if: always()
         run: docker rm -f lesson-server
+      - name: Export image artifact
+        run: docker save lesson-server:ci | gzip > "lesson-server-${GITHUB_SHA}.tar.gz"
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lesson-server-image
+          path: lesson-server-${{ github.sha }}.tar.gz
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: lesson-server-image
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+        run: |
+          asset="lesson-server-${GITHUB_SHA}.tar.gz"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$asset" --clobber
+          else
+            gh release create "$TAG" "$asset" --target "$GITHUB_SHA" --title "$TAG" --notes "Container image built from commit $GITHUB_SHA."
+          fi
 ```
 
 ## Triggers and permissions
 
 | Setting | Value | Effect |
 |---|---|---|
-| `on.pull_request` | `branches: [main]` | Starts the workflow when a pull request targets `main`. |
-| `on.push` | `branches: [main]` | Starts the workflow again when a commit lands on `main`. |
-| `permissions` | `contents: read` | Limits the workflow token to reading repository contents. |
+| `on.pull_request` | `branches: [main]` | Starts the `test` and `build` jobs when a pull request targets `main`. |
+| `on.push` | `branches: [main]` | Starts `test`, `build`, and `release` when a commit lands on `main`. |
+| `permissions` | `contents: read` | Gives every job read access to repository contents by default. |
+| `release.permissions` | `contents: write` | Gives only the `release` job write access to repository contents. |
 
-- The pull request run verifies the proposed change before merge.
-- The push run re-verifies the merged commit.
-- Neither event grants write access to packages, releases, or repository contents.
+- A pull request verifies the proposed change before merge and stops after the `build` job.
+- A push to `main` re-verifies the merged commit and runs the `release` job.
+- The `release` job cannot start on a pull request because of its `if` condition.
+- Neither job pushes the image to a container registry.
 
 ## test job
 
@@ -94,17 +127,38 @@ The `build` job declares `needs: test`. It starts on a fresh `ubuntu-latest` run
 | 3 | `docker run` and `curl` checks | Task 4. Starts the image, waits for `/health`, checks `/health`, and requests the containers lesson page. |
 | 4 | `test "$(docker run --rm lesson-server:ci id -u)" = "1000"` | Task 5. Starts a fresh container from the same image, reads the process user id, and fails unless the value is `1000`. |
 | 5 | `docker rm -f lesson-server` | Stops and removes the smoke-test container. Runs with `if: always()`. |
+| 6 | `docker save lesson-server:ci \| gzip > lesson-server-${GITHUB_SHA}.tar.gz` | Task 6. Exports the image filesystem and metadata to a compressed archive named for the commit. |
+| 7 | `actions/upload-artifact@v4` | Task 6. Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
 
 - Task 4 publishes container port 3000 on `127.0.0.1:3000` only.
 - The retry loop allows 30 seconds for the server to answer `/health`.
 - The final health request and the lesson request both use `curl -fsS`, so an error status fails the step.
 - Task 5 matches `USER bun` in the Dockerfile, which runs the process as uid `1000`.
-- No step pushes the image. The image exists only on the runner.
-- Publishing starts after the workflow gains a registry target and a scan stage.
+- Task 6 runs only when the smoke test and user check pass.
+- The build job has no write access to releases. It transfers the archive through an Actions artifact.
+- A workflow artifact is temporary storage attached to the run. The `release` job turns it into a durable release asset.
+
+## release job
+
+The `release` job runs only when a commit is pushed to `main`. It declares `needs: build` and requests `contents: write`.
+
+| Step | Action or command | Effect |
+|---|---|---|
+| 1 | `actions/download-artifact@v4` | Downloads the `lesson-server-image` artifact into the release runner workspace. |
+| 2 | `gh release create` or `gh release upload` | Creates GitHub release tag `build-<run_number>` at the commit and attaches the image archive. |
+
+- The tag uses `GITHUB_RUN_NUMBER`, such as `build-42`.
+- `--target "$GITHUB_SHA"` points the release tag at the commit that passed the workflow.
+- A rerun finds the existing release with `gh release view` and replaces the asset with `gh release upload --clobber`.
+- `GH_TOKEN` receives the job token, which now has `contents: write`.
+- The release asset is a gzipped Docker image tarball. Restore it with `docker load -i lesson-server-<sha>.tar.gz`.
+- Release assets appear under the repository Releases page.
+- The workflow does not push to a container registry. The release asset is the published artifact.
 
 ## Failure and cleanup
 
 - A failed task marks its job failed and skips later steps in that job by default.
 - The `Stop container` step uses `if: always()`, so it attempts cleanup after a failed smoke test.
-- Each job receives a fresh runner. Artifacts and images from the `test` job do not reach the `build` job without an explicit transfer.
-- The workflow token has read-only permissions. A push step would need `packages: write` and a job condition for `main`.
+- A failed `test` or `build` job skips the `release` job because of `needs`.
+- Each job receives a fresh runner. The uploaded artifact is the only file transferred from `build` to `release`.
+- A pull request never creates a release because the `release` job condition accepts only pushes to `main`.
