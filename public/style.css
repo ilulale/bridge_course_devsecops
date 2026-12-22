@@ -439,15 +439,6 @@ header .back:focus-visible {
   margin-left: auto;
   text-align: right;
 }
-.nav-label {
-  margin-right: 4px;
-  color: var(--outline);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  letter-spacing: 0.1px;
-  white-space: nowrap;
-}
 .nav-title {
   color: var(--on-background);
   background-image: linear-gradient(currentColor, currentColor);
