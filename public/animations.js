@@ -86,7 +86,12 @@ if (motion && !reduceMotion) {
     const stagger = 0.09;
 
     if (header) {
-      motion.animate(header, { opacity: [1, 0], y: [0, -8], filter: ["blur(0px)", "blur(4px)"] }, {
+      motion.animate(header, {
+        opacity: [1, 0],
+        y: [0, -8],
+        filter: ["blur(0px)", "blur(4px)"],
+        clipPath: ["inset(0% 0% 0% 0%)", "inset(42% 46% 42% 46%)"],
+      }, {
         duration,
         delay: 0,
         ease: easeIn,
