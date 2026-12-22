@@ -424,7 +424,11 @@ header .back:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
+  width: 100vw;
   margin-top: 48px;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding-inline: clamp(16px, 4vw, 48px);
 }
 .lesson-nav-item {
   display: inline-flex;
