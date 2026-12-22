@@ -77,6 +77,7 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: build-${{ github.run_number }}
         run: |
           asset="lesson-server-${GITHUB_SHA}.tar.gz"
@@ -151,6 +152,7 @@ The `release` job runs only when a commit is pushed to `main`. It declares `need
 - `--target "$GITHUB_SHA"` points the release tag at the commit that passed the workflow.
 - A rerun finds the existing release with `gh release view` and replaces the asset with `gh release upload --clobber`.
 - `GH_TOKEN` receives the job token, which now has `contents: write`.
+- `GH_REPO` sets the target repository to `owner/name` because the release job has no checkout.
 - The release asset is a gzipped Docker image tarball. Restore it with `docker load -i lesson-server-<sha>.tar.gz`.
 - Release assets appear under the repository Releases page.
 - The workflow does not push to a container registry. The release asset is the published artifact.

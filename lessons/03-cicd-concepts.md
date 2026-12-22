@@ -176,6 +176,7 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: build-${{ github.run_number }}
         run: |
           asset="lesson-server-${GITHUB_SHA}.tar.gz"
