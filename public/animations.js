@@ -36,7 +36,7 @@ if (!motion) {
   const ease = [0.2, 0, 0, 1];
   const blocks = sectionBlocks();
   blocks.forEach((group, index) => {
-    animate(group, { opacity: [0, 1], y: [12, 0] }, {
+    animate(group, { opacity: [0, 1], y: [12, 0], filter: ["blur(4px)", "blur(0px)"] }, {
       duration: 0.2,
       delay: 0.05 + index * 0.05,
       ease,
@@ -45,7 +45,7 @@ if (!motion) {
 
   const nav = document.querySelector(".lesson-nav");
   if (nav) {
-    animate(nav, { opacity: [0, 1], y: [12, 0] }, {
+    animate(nav, { opacity: [0, 1], y: [12, 0], filter: ["blur(4px)", "blur(0px)"] }, {
       duration: 0.2,
       delay: 0.05 + blocks.length * 0.05,
       ease,
@@ -85,7 +85,7 @@ if (motion && !reduceMotion) {
     const stagger = 0.045;
 
     blocks.forEach((group, index) => {
-      motion.animate(group, { opacity: [1, 0], y: [0, -8] }, {
+      motion.animate(group, { opacity: [1, 0], y: [0, -8], filter: ["blur(0px)", "blur(4px)"] }, {
         duration,
         delay: index * stagger,
         ease: easeIn,
@@ -94,7 +94,7 @@ if (motion && !reduceMotion) {
     });
 
     if (nav) {
-      motion.animate(nav, { opacity: [1, 0], y: [0, -8] }, {
+      motion.animate(nav, { opacity: [1, 0], y: [0, -8], filter: ["blur(0px)", "blur(4px)"] }, {
         duration,
         delay: blocks.length * stagger,
         ease: easeIn,
