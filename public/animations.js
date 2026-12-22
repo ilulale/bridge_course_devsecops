@@ -37,8 +37,8 @@ if (!motion) {
   const blocks = sectionBlocks();
   blocks.forEach((group, index) => {
     animate(group, { opacity: [0, 1], y: [12, 0], filter: ["blur(4px)", "blur(0px)"] }, {
-      duration: 0.2,
-      delay: 0.05 + index * 0.05,
+      duration: 0.4,
+      delay: 0.1 + index * 0.1,
       ease,
     });
   });
@@ -46,8 +46,8 @@ if (!motion) {
   const nav = document.querySelector(".lesson-nav");
   if (nav) {
     animate(nav, { opacity: [0, 1], y: [12, 0], filter: ["blur(4px)", "blur(0px)"] }, {
-      duration: 0.2,
-      delay: 0.05 + blocks.length * 0.05,
+      duration: 0.4,
+      delay: 0.1 + blocks.length * 0.1,
       ease,
     });
   }
@@ -81,8 +81,8 @@ if (motion && !reduceMotion) {
     const blocks = sectionBlocks();
     const nav = document.querySelector(".lesson-nav");
     const easeIn = [0.4, 0, 1, 1];
-    const duration = 0.16;
-    const stagger = 0.045;
+    const duration = 0.32;
+    const stagger = 0.09;
 
     blocks.forEach((group, index) => {
       motion.animate(group, { opacity: [1, 0], y: [0, -8], filter: ["blur(0px)", "blur(4px)"] }, {
