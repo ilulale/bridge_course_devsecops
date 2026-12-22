@@ -79,10 +79,20 @@ if (motion && !reduceMotion) {
     event.preventDefault();
     navigating = true;
     const blocks = sectionBlocks();
+    const header = document.querySelector("body > header");
     const nav = document.querySelector(".lesson-nav");
     const easeIn = [0.4, 0, 1, 1];
     const duration = 0.32;
     const stagger = 0.09;
+
+    if (header) {
+      motion.animate(header, { opacity: [1, 0], y: [0, -8], filter: ["blur(0px)", "blur(4px)"] }, {
+        duration,
+        delay: 0,
+        ease: easeIn,
+        fill: "forwards",
+      });
+    }
 
     blocks.forEach((group, index) => {
       motion.animate(group, { opacity: [1, 0], y: [0, -8], filter: ["blur(0px)", "blur(4px)"] }, {
@@ -102,7 +112,7 @@ if (motion && !reduceMotion) {
       });
     }
 
-    const total = ((blocks.length + (nav ? 1 : 0) - 1) * stagger + duration) * 1000;
+    const total = Math.max((blocks.length + (nav ? 1 : 0) - 1) * stagger + duration, duration) * 1000;
     setTimeout(() => { location.href = url.href; }, Math.max(total, 120));
   });
 }
