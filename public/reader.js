@@ -565,3 +565,49 @@ if (navItems.length && finePointer) {
     }
   });
 }
+
+{
+  const topButton = document.getElementById("to-top");
+  if (topButton) {
+    const bounce = [0.34, 1.56, 0.64, 1];
+    let queued = false;
+
+    const update = () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+      topButton.style.opacity = progress.toFixed(3);
+      const reachable = progress > 0.02;
+      topButton.style.pointerEvents = reachable ? "auto" : "none";
+      topButton.tabIndex = reachable ? 0 : -1;
+    };
+
+    addEventListener("scroll", () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        update();
+      });
+    }, { passive: true });
+    addEventListener("resize", update);
+    update();
+
+    if (animate && !reduce) {
+      topButton.addEventListener("pointerenter", () => {
+        animate(topButton, { scale: 1.08 }, { duration: 0.3, ease: bounce });
+      });
+      topButton.addEventListener("pointerleave", () => {
+        animate(topButton, { scale: 1 }, { duration: 0.3, ease: bounce });
+      });
+    }
+
+    topButton.addEventListener("click", () => {
+      if (animate && !reduce) {
+        animate(topButton, { scale: [1, 0.92, 1.12, 1] }, { duration: 0.5, ease: bounce });
+        const icon = topButton.querySelector("svg");
+        if (icon) animate(icon, { y: [0, -5, 0] }, { duration: 0.5, ease: bounce });
+      }
+      scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    });
+  }
+}

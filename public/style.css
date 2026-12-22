@@ -403,7 +403,8 @@ header .back:focus-visible {
 }
 .fab-menu[hidden] { display: none; }
 .fab-toggle,
-.fab-action {
+.fab-action,
+.fab-top {
   font: inherit;
   cursor: pointer;
   color: var(--on-background);
@@ -413,6 +414,15 @@ header .back:focus-visible {
   place-items: center;
   transition: color 120ms ease-out, border-color 120ms ease-out, background-color 120ms ease-out;
 }
+.fab-top {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 9999px;
+  opacity: 0;
+  pointer-events: none;
+}
+.fab-top svg { width: 18px; height: 18px; }
 .fab-toggle {
   width: 48px;
   height: 48px;
@@ -427,7 +437,8 @@ header .back:focus-visible {
 .fab-toggle svg { width: 20px; height: 20px; }
 .fab-action svg { width: 18px; height: 18px; }
 .fab-toggle:hover,
-.fab-action:hover {
+.fab-action:hover,
+.fab-top:hover {
   color: var(--primary);
   border-color: var(--primary);
   background: var(--surface-container-highest);
