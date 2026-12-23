@@ -4,7 +4,7 @@ Lesson server for a three-day DevSecOps bridge course. The app serves course les
 
 ## Status
 
-Early scaffold. Working today: lesson loading and rendering, the reader controls, case pages, the reference Dockerfile, the test suite, and the CI workflow with tests, image build, registry push, and release artifact. Kubernetes manifests and the planted security labs are planned, not built yet.
+Starting point for the Day 1 homework. Contains the lesson server, lessons, case pages, and test suite. The `Dockerfile` and `.dockerignore` files are absent and are part of the assignment.
 
 ## Requirements
 
