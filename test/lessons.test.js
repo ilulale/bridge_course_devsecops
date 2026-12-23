@@ -146,7 +146,13 @@ test("links to the neighbouring lessons", async () => {
   const fifth = await (await fetch(`${base}/lessons/registry-and-first-push`)).text();
   expect(fifth).toContain('class="lesson-nav-item previous"');
   expect(fifth).toContain('href="/lessons/cicd-concepts"');
-  expect(fifth).not.toContain('class="lesson-nav-item next"');
+  expect(fifth).toContain('class="lesson-nav-item next"');
+  expect(fifth).toContain('href="/lessons/day-one-homework"');
+
+  const last = await (await fetch(`${base}/lessons/day-one-homework`)).text();
+  expect(last).toContain('class="lesson-nav-item previous"');
+  expect(last).toContain('href="/lessons/registry-and-first-push"');
+  expect(last).not.toContain('class="lesson-nav-item next"');
 });
 
 test("serves case studies and links them from lesson 2", async () => {
