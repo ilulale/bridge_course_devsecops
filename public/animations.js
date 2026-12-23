@@ -39,23 +39,48 @@ if (!motion) {
 } else if (!reduceMotion) {
   const { animate } = motion;
   const ease = [0.2, 0, 0, 1];
-  const blocks = sectionBlocks();
-  blocks.forEach((group, index) => {
-    animate(group, { opacity: [0, 1], y: [12, 0], filter: ["blur(4px)", "blur(0px)"] }, {
-      duration: 0.4,
-      delay: 0.1 + index * 0.1,
-      ease,
-    });
-  });
 
-  const nav = document.querySelector(".lesson-nav");
-  if (nav) {
-    animate(nav, { opacity: [0, 1], y: [12, 0], filter: ["blur(4px)", "blur(0px)"] }, {
-      duration: 0.4,
-      delay: 0.1 + blocks.length * 0.1,
-      ease,
+  function playIntro() {
+    const blocks = sectionBlocks();
+    blocks.forEach((group, index) => {
+      animate(group, { opacity: [0, 1], y: [12, 0], filter: ["blur(4px)", "blur(0px)"] }, {
+        duration: 0.4,
+        delay: 0.1 + index * 0.1,
+        ease,
+      });
     });
+
+    const nav = document.querySelector(".lesson-nav");
+    if (nav) {
+      animate(nav, { opacity: [0, 1], y: [12, 0], filter: ["blur(4px)", "blur(0px)"] }, {
+        duration: 0.4,
+        delay: 0.1 + blocks.length * 0.1,
+        ease,
+      });
+    }
   }
+
+  function resetElement(element) {
+    element.style.opacity = "";
+    element.style.transform = "";
+    element.style.filter = "";
+    element.style.clipPath = "";
+  }
+
+  playIntro();
+
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    for (const animation of document.getAnimations()) animation.cancel();
+    for (const group of sectionBlocks()) {
+      for (const element of group) resetElement(element);
+    }
+    const nav = document.querySelector(".lesson-nav");
+    if (nav) resetElement(nav);
+    const header = document.querySelector("body > header");
+    if (header) resetElement(header);
+    playIntro();
+  });
 
   for (const item of document.querySelectorAll(".lessons li")) {
     const number = item.querySelector(".number");
