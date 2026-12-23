@@ -34,7 +34,7 @@ order: 0
 ### Gate enforcement
 
 - A warning in a log still allows a pull request to merge.
-- A non-zero exit code stops the workflow and blocks the merge until the issue is resolved.
+- A non-zero exit code stops the pipeline and blocks the merge until the issue is resolved.
 - Clear failure conditions work better than noisy low-severity alerts.
 - Useful conditions include exposed credentials, unsafe code patterns, and high or critical vulnerabilities.
 
@@ -49,14 +49,14 @@ order: 0
 | Day | Focus | Work |
 |---|---|---|
 | 1 | Source control and containers | • Introduce containerization, Docker, and image layers.<br>• Compare virtual machines with containers and explain environment drift.<br>• Create a feature branch for each change.<br>• Open a pull request and request a peer review.<br>• Protect `main` so it requires a review and blocks direct pushes.<br>• Write a Dockerfile with a pinned base image.<br>• Run the container as a non-root user.<br>• Build the image locally and test the endpoints.<br>• Push the tagged image to `ghcr.io`. |
-| 2 | CI/CD with GitHub Actions | • Add a workflow that runs the linter and the unit tests.<br>• Cache dependencies between workflow runs.<br>• Build the image on every pull request without pushing it.<br>• Push a tagged image only on merges to `main`.<br>• Store credentials in repository secrets.<br>• Create a production environment with required reviewers.<br>• Require the CI and build jobs before a merge. |
+| 2 | CI/CD automation | • Add automated checks that run the linter and the unit tests.<br>• Cache dependencies between pipeline runs.<br>• Build the image on every pull request without pushing it.<br>• Push a tagged image only on merges to `main`.<br>• Store credentials in repository secrets.<br>• Add a production approval gate.<br>• Require the CI and build jobs before a merge. |
 | 3 | Security gates | • Run Gitleaks on every pull request.<br>• Run Semgrep with the language security rulesets.<br>• Run Trivy against the dependencies and the built image.<br>• Fail the build on critical findings.<br>• Remove the hardcoded credential.<br>• Replace the vulnerable SQL query with a parameterized query.<br>• Patch the base image and the vulnerable dependencies. |
 
 ## How grading works
 
 | Criterion | Points | What earns them | Sample defense topics |
 |---|---|---|---|
-| CI/CD automation | 25 | Clean workflow YAML, correct triggers, tests, caching, automated image push | Why pushes happen only on `main` and not on pull requests, and how `GITHUB_TOKEN` authenticates to `ghcr.io` |
+| CI/CD automation | 25 | Clean pipeline configuration, correct triggers, tests, caching, automated image push | Why pushes happen only on `main` and not on pull requests, and how the pipeline token authenticates to `ghcr.io` |
 | Security gate integration | 25 | Gitleaks, Semgrep, and Trivy fail the build on findings, not just log them | What happens on a `CRITICAL` CVE in Trivy and why scanning occurs before pushing to the registry |
 | End-to-end walkthrough | 25 | Commit to merge explained clearly, every group member speaks | The step-by-step flow from opening a pull request against `main` through checks, scans, build, and approval |
 | Remediation and defense | 25 | A failed run, its root cause, the exact fix, and correct answers to questions | Differences between SAST and SCA, and why deleting a secret in a new commit still leaves it exposed |

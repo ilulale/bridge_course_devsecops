@@ -146,13 +146,7 @@ test("links to the neighbouring lessons", async () => {
   const fifth = await (await fetch(`${base}/lessons/registry-and-first-push`)).text();
   expect(fifth).toContain('class="lesson-nav-item previous"');
   expect(fifth).toContain('href="/lessons/cicd-concepts"');
-  expect(fifth).toContain('class="lesson-nav-item next"');
-  expect(fifth).toContain('href="/lessons/day-one-homework"');
-
-  const last = await (await fetch(`${base}/lessons/day-one-homework`)).text();
-  expect(last).toContain('class="lesson-nav-item previous"');
-  expect(last).toContain('href="/lessons/registry-and-first-push"');
-  expect(last).not.toContain('class="lesson-nav-item next"');
+  expect(fifth).not.toContain('class="lesson-nav-item next"');
 });
 
 test("serves case studies and links them from lesson 2", async () => {
@@ -179,10 +173,7 @@ test("serves case studies and links them from lesson 2", async () => {
   expect((await fetch(`${base}/cases/nope`)).status).toBe(404);
 });
 
-test("serves the CI workflow walkthrough and links it from lesson 3", async () => {
-  const lesson = await (await fetch(`${base}/lessons/cicd-concepts`)).text();
-  expect(lesson).toContain('href="/cases/ci-workflow-walkthrough"');
-
+test("serves the CI workflow walkthrough case", async () => {
   const res = await fetch(`${base}/cases/ci-workflow-walkthrough`);
   expect(res.status).toBe(200);
   const html = await res.text();

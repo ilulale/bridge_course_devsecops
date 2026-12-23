@@ -115,78 +115,6 @@ curl http://127.0.0.1:3000/health
 - The container check confirms the registry image starts and serves `/health`.
 - The same digest can be pulled by another group member after `docker login ghcr.io`.
 
-## Add the registry push to the CI workflow
-
-The workflow in [`.github/workflows/ci.yml`](https://github.com/ilulale/bridge_course_devsecops/blob/main/.github/workflows/ci.yml) runs tests, builds the image, and publishes on a push to `main`. Extend its `release` job with the registry steps.
-
-- The `release` job already runs only on a push to `main` and downloads the image archive from the `build` job.
-- The registry push runs in that job after the archive loads.
-- A pull request stops after the `build` job and never publishes to GHCR.
-
-### Permissions
-
-Add `packages: write` next to `contents: write` on the `release` job.
-
-```yaml
-    permissions:
-      contents: write
-      packages: write
-```
-
-- The job-level `permissions` block replaces the workflow default for that job.
-- `contents: write` lets the job create a GitHub release.
-- `packages: write` lets `GITHUB_TOKEN` push to GHCR.
-- `GITHUB_TOKEN` replaces the manual PAT. The token expires when the job ends and is not stored in the repository.
-
-### Load and log in
-
-Add the load and login steps after the `Download image artifact` step.
-
-```yaml
-      - name: Load image
-        run: docker load -i "lesson-server-${GITHUB_SHA}.tar.gz"
-      - name: Log in to GHCR
-        env:
-          REGISTRY: ghcr.io
-          GH_TOKEN: ${{ github.token }}
-        run: echo "$GH_TOKEN" | docker login "$REGISTRY" -u "${{ github.actor }}" --password-stdin
-```
-
-- `docker load` restores the image as `lesson-server:ci` from the archive fetched by the download step.
-- `docker login` uses `github.actor` as the username and reads the token from standard input.
-- `GH_TOKEN` receives `github.token`, which has the job `packages: write` permission.
-
-### Tag and push
-
-Add the tag and push step after the login step.
-
-```yaml
-      - name: Tag and push image
-        env:
-          IMAGE: ghcr.io/${{ github.repository }}
-          TAG: ${{ github.sha }}
-        run: |
-          IMAGE="${IMAGE,,}"
-          docker tag lesson-server:ci "$IMAGE:$TAG"
-          docker tag lesson-server:ci "$IMAGE:latest"
-          docker push "$IMAGE:$TAG"
-          docker push "$IMAGE:latest"
-```
-
-- `IMAGE="${IMAGE,,}"` lowercases the owner and repository name because GHCR image paths must be lowercase.
-- The full commit SHA tag identifies one commit and stays fixed.
-- The `latest` tag moves to the newest push on `main`.
-- Both tags point at the same image layers, so the second push uploads only metadata.
-- The image package appears under the repository Packages page after the first successful run.
-
-### Existing package access
-
-- A package pushed manually with a PAT is not automatically linked to the repository.
-- The first workflow push to an unlinked package fails after layer upload with `error from registry: denied`.
-- Open the package page, then Package settings, then Manage Actions access, then Add repository.
-- Select the repository and assign the Write role.
-- Deleting the existing package also lets the workflow create and link a new package with `GITHUB_TOKEN`.
-
 ## Common errors
 
 | Error | Cause | Resolution |
@@ -199,7 +127,6 @@ Add the tag and push step after the login step.
 | `invalid reference format` | The image name contains uppercase letters or invalid characters | Use lowercase `ghcr.io/<owner>/<repo>:<tag>` |
 | `manifest unknown` on pull | The tag does not exist or the package is private without a login | Check the tag and run `docker login ghcr.io` |
 | `failed to authorize` with HTTP 403 | The organization requires SSO authorization for the PAT | Authorize the token for the organization |
-| `error from registry: denied` after layers upload | The existing package is not linked to the repository or lacks Actions write access | Add the repository under Package settings, Manage Actions access with Write role, or delete the package and let the workflow recreate it |
 
 ## Local readiness checks
 
