@@ -118,8 +118,15 @@
   }
 }
 
+#toc-scroll-room {
+  width: 1px;
+  height: 0;
+  pointer-events: none;
+}
+
 @media print {
-  #lesson-toc {
+  #lesson-toc,
+  #toc-scroll-room {
     display: none !important;
   }
 }

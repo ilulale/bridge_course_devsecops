@@ -58,6 +58,24 @@
     panel.append(list);
     document.body.append(panel);
 
+    const room = document.createElement("div");
+    room.id = "toc-scroll-room";
+    room.setAttribute("aria-hidden", "true");
+    document.body.append(room);
+
+    function ensureRoom() {
+      const last = headings[headings.length - 1];
+      const offset = (header?.offsetHeight ?? 0) + 24;
+      const lastTop = scrollY + last.getBoundingClientRect().top;
+      const baseHeight = document.documentElement.scrollHeight - room.offsetHeight;
+      const needed = Math.max(0, Math.ceil(lastTop + innerHeight - offset - baseHeight));
+      room.style.height = `${needed}px`;
+    }
+
+    ensureRoom();
+    addEventListener("resize", ensureRoom);
+    document.fonts?.ready.then(ensureRoom);
+
     let active = -1;
     let visible = false;
     let frame = 0;
