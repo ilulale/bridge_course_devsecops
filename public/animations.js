@@ -151,35 +151,3 @@ if (motion && !reduceMotion) {
     setTimeout(() => { location.href = url.href; }, Math.max(total, 120));
   });
 }
-
-{
-  let lastY = scrollY;
-  let lastTime = 0;
-  let speed = 0;
-  let settleTimer = 0;
-
-  function publishSpeed() {
-    window.dispatchEvent(new CustomEvent("scroll-speed", { detail: { speed } }));
-  }
-
-  addEventListener("scroll", () => {
-    const now = performance.now();
-    const y = scrollY;
-    if (lastTime) {
-      const dt = now - lastTime;
-      if (dt > 0) {
-        const instant = ((y - lastY) / dt) * 1000;
-        speed = speed === 0 ? instant : speed * 0.65 + instant * 0.35;
-        publishSpeed();
-      }
-    }
-    lastY = y;
-    lastTime = now;
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(() => {
-      lastTime = 0;
-      speed = 0;
-      publishSpeed();
-    }, 180);
-  }, { passive: true });
-}
