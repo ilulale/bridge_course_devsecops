@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" class="lesson-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Actions workflow validator</title>
+<link rel="stylesheet" href="/style.css">
+<script>
+try {
+  const theme = localStorage.getItem("theme");
+  if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+  const size = localStorage.getItem("size");
+  if (size === "compact" || size === "comfortable") document.documentElement.dataset.size = size;
+} catch {}
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion");
+</script>
+</head>
+<body>
+<header id="lesson-header">
+  <a class="back" href="<%= back %>" aria-label="Back to workflow syntax lesson" title="Back to workflow syntax lesson"><i data-lucide="arrow-left"></i></a>
+  <span class="crumb">GitHub Actions workflow validator</span>
+</header>
+<main>
+<article class="lesson">
+<h1>GitHub Actions workflow validator</h1>
+
+<p>Paste a workflow file or load a local <code>.yml</code> file. Checks cover YAML syntax, trigger events and filters, jobs, dependencies, steps, permissions, and common workflow errors.</p>
+
+<h2>Paste workflow YAML</h2>
+
+<form id="workflow-validator" class="validator-form" novalidate>
+  <label for="workflow-yaml">Workflow YAML</label>
+  <textarea id="workflow-yaml" name="yaml" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="name: ci&#10;on:&#10;  push:&#10;    branches: [main]&#10;jobs:&#10;  test:&#10;    runs-on: ubuntu-latest&#10;    steps:&#10;      - uses: actions/checkout@v5"></textarea>
+  <div class="validator-actions">
+    <button type="submit" class="validator-button" id="validator-run">Validate workflow</button>
+    <button type="button" class="validator-button secondary" id="validator-example">Load example</button>
+    <label class="validator-file">Load file<input type="file" id="validator-file" accept=".yml,.yaml,text/yaml"></label>
+  </div>
+</form>
+
+<h2>Validation results</h2>
+
+<div id="validator-result" class="validator-result" aria-live="polite">
+  <p class="validator-placeholder">Run a validation to see errors and warnings by line and column.</p>
+</div>
+</article>
+</main>
+<script src="/vendor/motion.js" defer></script>
+<script src="/animations.js" defer></script>
+<script src="/vendor/lucide.js" defer></script>
+<script src="/validator-page.js" defer></script>
+</body>
+</html>

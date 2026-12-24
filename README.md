@@ -40,6 +40,8 @@ docker run --rm -p 3000:3000 lesson-server:local
 | `/lessons/:slug/raw` | Raw markdown, used by the copy button |
 | `/cases/:slug` | Docker optimization case study |
 | `/cases/:slug/raw` | Raw case markdown |
+| `/validators/github-actions` | Interactive GitHub Actions workflow validator |
+| `/validators/github-actions/validate` | JSON validation endpoint for workflow YAML |
 | `/health` | Liveness probe |
 
 ## Layout

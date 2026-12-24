@@ -2,6 +2,7 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import { lessons } from "./routes/lessons.js";
 import { cases } from "./routes/cases.js";
+import { validators } from "./routes/validators.js";
 
 const motionBundle = fileURLToPath(new URL("../node_modules/motion/dist/motion.js", import.meta.url));
 const lucideBundle = fileURLToPath(new URL("../node_modules/lucide/dist/umd/lucide.min.js", import.meta.url));
@@ -20,6 +21,7 @@ export function createApp() {
   });
 
   app.get("/health", (req, res) => res.json({ ok: true }));
+  app.use(validators);
   app.use(cases);
   app.use(lessons);
   app.use((req, res) => res.status(404).render("not-found", { slug: null }));

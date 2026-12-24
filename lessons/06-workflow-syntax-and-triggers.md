@@ -358,6 +358,8 @@ jobs:
 bunx actionlint .github/workflows/*.yml
 ```
 
+- Use the [GitHub Actions workflow validator](/validators/github-actions) to check a workflow file in the browser before pushing.
+- The validator reports YAML parse errors, unknown trigger events and filters, job dependency mistakes, step errors, and permission scope errors by line and column.
 - `actionlint` checks YAML structure, expression syntax, event names, and action references.
 - A local run catches syntax errors before pushing a workflow change.
 - The Actions run page shows the workflow name, event, commit, and job graph.

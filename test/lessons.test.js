@@ -199,6 +199,39 @@ test("serves the CI workflow walkthrough case", async () => {
   expect(docker).toContain('class="back" href="/lessons/containers-and-images"');
 });
 
+test("serves the GitHub Actions workflow validator and API", async () => {
+  const lesson = await (await fetch(`${base}/lessons/workflow-syntax-and-triggers`)).text();
+  expect(lesson).toContain('href="/validators/github-actions"');
+
+  const page = await fetch(`${base}/validators/github-actions`);
+  expect(page.status).toBe(200);
+  const html = await page.text();
+  expect(html).toContain('id="workflow-yaml"');
+  expect(html).toContain('id="workflow-validator"');
+  expect(html).toContain('class="back" href="/lessons/workflow-syntax-and-triggers"');
+
+  const valid = await fetch(`${base}/validators/github-actions/validate`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      yaml: "on: push\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: bun test\n",
+    }),
+  });
+  expect(valid.status).toBe(200);
+  expect(await valid.json()).toEqual({ ok: true, errors: [], warnings: [] });
+
+  const invalid = await fetch(`${base}/validators/github-actions/validate`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ yaml: "on: push\njobs:\n  test:\n    steps:\n      - uses: actions/checkout\n" }),
+  });
+  expect(invalid.status).toBe(200);
+  const result = await invalid.json();
+  expect(result.ok).toBe(false);
+  expect(result.errors.map((error) => error.message)).toContain("Job \"test\" is missing runs-on.");
+  expect(result.errors.map((error) => error.message)).toContain('Action reference "actions/checkout" must include @ref.');
+});
+
 test("returns 404 for an unknown slug", async () => {
   const res = await fetch(`${base}/lessons/nope`);
   expect(res.status).toBe(404);
