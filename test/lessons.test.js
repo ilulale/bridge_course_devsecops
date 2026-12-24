@@ -149,9 +149,15 @@ test("links to the neighbouring lessons", async () => {
   expect(fifth).toContain('class="lesson-nav-item next"');
   expect(fifth).toContain('href="/lessons/day-one-homework"');
 
-  const last = await (await fetch(`${base}/lessons/day-one-homework`)).text();
+  const sixth = await (await fetch(`${base}/lessons/day-one-homework`)).text();
+  expect(sixth).toContain('class="lesson-nav-item previous"');
+  expect(sixth).toContain('href="/lessons/registry-and-first-push"');
+  expect(sixth).toContain('class="lesson-nav-item next"');
+  expect(sixth).toContain('href="/lessons/workflow-syntax-and-triggers"');
+
+  const last = await (await fetch(`${base}/lessons/workflow-syntax-and-triggers`)).text();
   expect(last).toContain('class="lesson-nav-item previous"');
-  expect(last).toContain('href="/lessons/registry-and-first-push"');
+  expect(last).toContain('href="/lessons/day-one-homework"');
   expect(last).not.toContain('class="lesson-nav-item next"');
 });
 
