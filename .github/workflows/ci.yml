@@ -34,13 +34,34 @@ jobs:
       - name: Run linter
         run: bun run lint
       - name: Run tests
-        run: bun test
+        run: |
+          mkdir -p test-results
+          bun test --reporter=junit --reporter-outfile="test-results/junit-${{ matrix.bun }}.xml"
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-report-${{ matrix.bun }}
+          path: test-results/junit-${{ matrix.bun }}.xml
+          if-no-files-found: warn
+          retention-days: 7
 
   build:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Download test reports
+        uses: actions/download-artifact@v7
+        with:
+          pattern: test-report-*
+          path: test-reports
+          merge-multiple: true
+      - name: Verify test reports
+        run: |
+          test -s test-reports/junit-1.4.0.xml
+          test -s test-reports/junit-1.4.5.xml
+          ls -lh test-reports
       - name: Build image
         run: docker build -t lesson-server:ci .
       - name: Start container and smoke test

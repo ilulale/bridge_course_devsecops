@@ -167,9 +167,15 @@ test("links to the neighbouring lessons", async () => {
   expect(eighth).toContain('class="lesson-nav-item next"');
   expect(eighth).toContain('href="/lessons/caching-and-matrix-builds"');
 
-  const last = await (await fetch(`${base}/lessons/caching-and-matrix-builds`)).text();
+  const ninth = await (await fetch(`${base}/lessons/caching-and-matrix-builds`)).text();
+  expect(ninth).toContain('class="lesson-nav-item previous"');
+  expect(ninth).toContain('href="/lessons/first-ci-workflow"');
+  expect(ninth).toContain('class="lesson-nav-item next"');
+  expect(ninth).toContain('href="/lessons/uploading-build-artifacts"');
+
+  const last = await (await fetch(`${base}/lessons/uploading-build-artifacts`)).text();
   expect(last).toContain('class="lesson-nav-item previous"');
-  expect(last).toContain('href="/lessons/first-ci-workflow"');
+  expect(last).toContain('href="/lessons/caching-and-matrix-builds"');
   expect(last).not.toContain('class="lesson-nav-item next"');
 });
 
@@ -205,6 +211,8 @@ test("serves the CI workflow walkthrough case", async () => {
   expect(text).toContain("Restore Bun install cache");
   expect(text).toContain("test (1.4.0)");
   expect(text).toContain("Run linter");
+  expect(text).toContain("Upload test report");
+  expect(text).toContain("Download test reports");
   expect(html).toContain("<h2>release job</h2>");
   expect(html).toContain("repository Releases page");
   expect(html).toContain("GH_REPO");
@@ -234,6 +242,21 @@ test("serves cache and matrix example pages linked from lesson 8", async () => {
   expect(matrixText).toContain("test (1.4.0)");
   expect(matrixText).toContain("fail-fast: false");
   expect(matrixHtml).toContain('class="back" href="/lessons/caching-and-matrix-builds"');
+});
+
+test("serves the build artifacts case linked from lesson 9", async () => {
+  const lesson = await (await fetch(`${base}/lessons/uploading-build-artifacts`)).text();
+  expect(lesson).toContain('href="/cases/build-artifacts"');
+
+  const res = await fetch(`${base}/cases/build-artifacts`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  const text = html.replace(/<[^>]+>/g, "");
+  expect(text).toContain("test-report-");
+  expect(text).toContain("matrix.bun");
+  expect(text).toContain("merge-multiple: true");
+  expect(text).toContain("lesson-server-image");
+  expect(html).toContain('class="back" href="/lessons/uploading-build-artifacts"');
 });
 
 test("serves the GitHub Actions workflow validator and API", async () => {

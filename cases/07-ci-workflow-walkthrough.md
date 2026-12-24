@@ -45,13 +45,34 @@ jobs:
       - name: Run linter
         run: bun run lint
       - name: Run tests
-        run: bun test
+        run: |
+          mkdir -p test-results
+          bun test --reporter=junit --reporter-outfile="test-results/junit-${{ matrix.bun }}.xml"
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-report-${{ matrix.bun }}
+          path: test-results/junit-${{ matrix.bun }}.xml
+          if-no-files-found: warn
+          retention-days: 7
 
   build:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Download test reports
+        uses: actions/download-artifact@v7
+        with:
+          pattern: test-report-*
+          path: test-reports
+          merge-multiple: true
+      - name: Verify test reports
+        run: |
+          test -s test-reports/junit-1.4.0.xml
+          test -s test-reports/junit-1.4.5.xml
+          ls -lh test-reports
       - name: Build image
         run: docker build -t lesson-server:ci .
       - name: Start container and smoke test
@@ -145,13 +166,15 @@ The `test` job runs on `ubuntu-latest`. The matrix expands it into `test (1.4.0)
 | 3 | `actions/cache@v6` | Restores `~/.bun/install/cache` under a key for the OS, Bun version, and `bun.lock` hash. |
 | 4 | `bun install --frozen-lockfile` | Installs dependencies from `bun.lock`. Fails if the lockfile does not match `package.json`. |
 | 5 | `bun run lint` | Runs Biome against `src`, `test`, and `public` JavaScript. |
-| 6 | `bun test` | Runs every `*.test.js` file under `test/`, including unit tests and route tests. |
+| 6 | `bun test --reporter=junit --reporter-outfile=test-results/junit-${{ matrix.bun }}.xml` | Runs every test and writes one JUnit XML report per matrix leg. |
+| 7 | `actions/upload-artifact@v6` | Uploads the report as `test-report-${{ matrix.bun }}` for 7 days and warns when a report file is missing. |
 
 - `test/unit.test.js` holds unit tests for pure functions such as `splitFrontmatter`.
 - `test/workflow-validator.test.js` holds unit tests for workflow YAML validation.
 - `test/lessons.test.js` holds loader tests and HTTP route tests.
 - Each matrix leg has its own runner, workspace, Bun version, and cache entry.
 - `fail-fast: false` keeps the other leg running after one leg fails.
+- `Upload test report` uses `if: always()` so a failing test still uploads its report.
 - The `build` job does not start unless both matrix legs succeed.
 
 ## build job
@@ -161,13 +184,16 @@ The `build` job declares `needs: test`. It waits for both matrix legs and starts
 | Step | Action or command | Effect |
 |---|---|---|
 | 1 | `actions/checkout@v5` | Downloads the repository again because each job has a fresh runner filesystem. |
-| 2 | `docker build -t lesson-server:ci .` | Builds the root `Dockerfile` with the repository as context and tags the image `lesson-server:ci`. |
-| 3 | `docker run` and `curl` checks | Starts the image, waits for `/health`, checks `/health`, and requests the containers lesson page. |
-| 4 | `test "$(docker run --rm lesson-server:ci id -u)" = "1000"` | Starts a fresh container from the same image, reads the process user id, and fails unless the value is `1000`. |
-| 5 | `docker rm -f lesson-server` | Stops and removes the smoke-test container. Runs with `if: always()`. |
-| 6 | `docker save lesson-server:ci \| gzip > lesson-server-${GITHUB_SHA}.tar.gz` | Exports the image filesystem and metadata to a compressed archive named for the commit. |
-| 7 | `actions/upload-artifact@v6` | Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
+| 2 | `actions/download-artifact@v7` | Downloads both `test-report-*` artifacts into `test-reports` with merged directories. |
+| 3 | `test -s test-reports/junit-1.4.0.xml` and `test -s test-reports/junit-1.4.5.xml` | Fails when either downloaded report is missing or empty. |
+| 4 | `docker build -t lesson-server:ci .` | Builds the root `Dockerfile` with the repository as context and tags the image `lesson-server:ci`. |
+| 5 | `docker run` and `curl` checks | Starts the image, waits for `/health`, checks `/health`, and requests the containers lesson page. |
+| 6 | `test "$(docker run --rm lesson-server:ci id -u)" = "1000"` | Starts a fresh container from the same image, reads the process user id, and fails unless the value is `1000`. |
+| 7 | `docker rm -f lesson-server` | Stops and removes the smoke-test container. Runs with `if: always()`. |
+| 8 | `docker save lesson-server:ci \| gzip > lesson-server-${GITHUB_SHA}.tar.gz` | Exports the image filesystem and metadata to a compressed archive named for the commit. |
+| 9 | `actions/upload-artifact@v6` | Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
 
+- The build job downloads both matrix test reports and checks them before building the image.
 - The smoke test publishes container port 3000 on `127.0.0.1:3000` only.
 - The retry loop allows 30 seconds for the server to answer `/health`.
 - The final health request and the lesson request both use `curl -fsS`, so an error status fails the step.
@@ -175,6 +201,9 @@ The `build` job declares `needs: test`. It waits for both matrix legs and starts
 - The export and upload run only when the smoke test and user check pass.
 - The build job has no write access to releases. It transfers the archive through an Actions artifact.
 - The `release` job turns the temporary artifact into a durable release asset.
+- The test reports and image archive are separate workflow artifacts with separate retention and consumers.
+- A failing test report upload still happens because the upload step uses `if: always()`.
+- A failing download verification stops the build before the image is built.
 
 ## release job
 
