@@ -191,9 +191,10 @@ if (motion && !reduceMotion) {
     const magnitude = Math.abs(speed);
     if (magnitude < 0.5) {
       overlay.textContent = "0 px/s";
-      return;
+    } else {
+      overlay.textContent = `${speed > 0 ? "↓" : "↑"} ${Math.round(magnitude).toLocaleString("en-US")} px/s`;
     }
-    overlay.textContent = `${speed > 0 ? "↓" : "↑"} ${Math.round(magnitude).toLocaleString("en-US")} px/s`;
+    window.dispatchEvent(new CustomEvent("scroll-speed", { detail: { speed } }));
   }
 
   addEventListener("scroll", () => {

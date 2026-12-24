@@ -1,0 +1,125 @@
+#lesson-toc {
+  position: fixed;
+  top: 50%;
+  right: 20px;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  width: min(232px, 58vw);
+  height: min(46vh, 236px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateX(28px) translateY(-50%) scale(0.96);
+  visibility: hidden;
+  pointer-events: none;
+  text-shadow:
+    0 0 10px var(--background),
+    0 0 3px var(--background);
+  transition:
+    opacity 220ms ease,
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 240ms ease,
+    visibility 0s linear 300ms;
+}
+
+#lesson-toc.is-visible {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateX(0) translateY(-50%) scale(1);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 220ms ease,
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 240ms ease,
+    visibility 0s;
+}
+
+#lesson-toc .toc-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  will-change: transform;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#lesson-toc .toc-entry {
+  margin: 0;
+  padding: 0;
+}
+
+#lesson-toc .toc-item {
+  display: block;
+  width: 100%;
+  padding: 5px 0;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-family: "Commissioner", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transform-origin: right center;
+  transition:
+    color 140ms ease,
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 140ms ease;
+}
+
+#lesson-toc .toc-item:hover,
+#lesson-toc .toc-item:focus-visible {
+  color: var(--primary);
+}
+
+#lesson-toc .toc-item.is-active {
+  color: var(--primary);
+  font-weight: 600;
+  transform: scale(1.08);
+}
+
+#lesson-toc .toc-item[data-depth="3"] {
+  padding-right: 14px;
+  color: var(--outline);
+  font-size: 10px;
+}
+
+#lesson-toc .toc-item[data-depth="3"].is-active {
+  color: var(--primary);
+}
+
+@media (max-width: 640px) {
+  #lesson-toc {
+    right: 8px;
+    width: min(184px, 56vw);
+    height: min(40vh, 200px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #lesson-toc,
+  #lesson-toc.is-visible,
+  #lesson-toc .toc-list,
+  #lesson-toc .toc-item {
+    transition: none;
+    filter: none;
+  }
+}
+
+@media print {
+  #lesson-toc {
+    display: none !important;
+  }
+}
