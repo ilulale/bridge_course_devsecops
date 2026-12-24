@@ -161,9 +161,15 @@ test("links to the neighbouring lessons", async () => {
   expect(seventh).toContain('class="lesson-nav-item next"');
   expect(seventh).toContain('href="/lessons/first-ci-workflow"');
 
-  const last = await (await fetch(`${base}/lessons/first-ci-workflow`)).text();
+  const eighth = await (await fetch(`${base}/lessons/first-ci-workflow`)).text();
+  expect(eighth).toContain('class="lesson-nav-item previous"');
+  expect(eighth).toContain('href="/lessons/workflow-syntax-and-triggers"');
+  expect(eighth).toContain('class="lesson-nav-item next"');
+  expect(eighth).toContain('href="/lessons/caching-and-matrix-builds"');
+
+  const last = await (await fetch(`${base}/lessons/caching-and-matrix-builds`)).text();
   expect(last).toContain('class="lesson-nav-item previous"');
-  expect(last).toContain('href="/lessons/workflow-syntax-and-triggers"');
+  expect(last).toContain('href="/lessons/first-ci-workflow"');
   expect(last).not.toContain('class="lesson-nav-item next"');
 });
 
