@@ -155,9 +155,15 @@ test("links to the neighbouring lessons", async () => {
   expect(sixth).toContain('class="lesson-nav-item next"');
   expect(sixth).toContain('href="/lessons/workflow-syntax-and-triggers"');
 
-  const last = await (await fetch(`${base}/lessons/workflow-syntax-and-triggers`)).text();
+  const seventh = await (await fetch(`${base}/lessons/workflow-syntax-and-triggers`)).text();
+  expect(seventh).toContain('class="lesson-nav-item previous"');
+  expect(seventh).toContain('href="/lessons/day-one-homework"');
+  expect(seventh).toContain('class="lesson-nav-item next"');
+  expect(seventh).toContain('href="/lessons/first-ci-workflow"');
+
+  const last = await (await fetch(`${base}/lessons/first-ci-workflow`)).text();
   expect(last).toContain('class="lesson-nav-item previous"');
-  expect(last).toContain('href="/lessons/day-one-homework"');
+  expect(last).toContain('href="/lessons/workflow-syntax-and-triggers"');
   expect(last).not.toContain('class="lesson-nav-item next"');
 });
 
@@ -189,7 +195,8 @@ test("serves the CI workflow walkthrough case", async () => {
   const res = await fetch(`${base}/cases/ci-workflow-walkthrough`);
   expect(res.status).toBe(200);
   const html = await res.text();
-  expect(html).toContain("Task 5");
+  expect(html).toContain("Task 6");
+  expect(html.replace(/<[^>]+>/g, "")).toContain("Run linter");
   expect(html).toContain("<h2>release job</h2>");
   expect(html).toContain("repository Releases page");
   expect(html).toContain("GH_REPO");

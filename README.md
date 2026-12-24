@@ -4,7 +4,7 @@ Lesson server for a three-day DevSecOps bridge course. The app serves course les
 
 ## Status
 
-Early scaffold. Working today: lesson loading and rendering, the reader controls, case pages, the reference Dockerfile, the test suite, and the CI workflow with tests, image build, registry push, and release artifact. Kubernetes manifests and the planted security labs are planned, not built yet.
+Early scaffold. Working today: lesson loading and rendering, the reader controls, case pages, the reference Dockerfile, the test suite, Biome linting, and the CI workflow with lint, tests, image build, registry push, and release artifact. Kubernetes manifests and the planted security labs are planned, not built yet.
 
 ## Requirements
 
@@ -20,6 +20,7 @@ bun run dev
 Open http://127.0.0.1:3000/. Set `HOST` and `PORT` to change the bind address. In dev mode lesson files are reloaded on every request.
 
 ```bash
+bun run lint
 bun test
 ```
 

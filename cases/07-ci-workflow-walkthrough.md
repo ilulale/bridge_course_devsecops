@@ -6,7 +6,7 @@ back: /lessons/cicd-concepts
 
 # CI workflow job by job
 
-The workflow runs on every pull request to `main` and every push to `main`. It contains three jobs and seven tasks.
+The workflow runs on every pull request to `main` and every push to `main`. It contains three jobs and eight tasks.
 
 ```yaml
 name: ci
@@ -30,6 +30,8 @@ jobs:
           bun-version: 1.4.5
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Run linter
+        run: bun run lint
       - name: Run tests
         run: bun test
 
@@ -123,20 +125,23 @@ jobs:
 
 ## test job
 
-The `test` job runs on `ubuntu-latest`. Its four steps prepare the runner and run the two test tasks.
+The `test` job runs on `ubuntu-latest`. Its five steps prepare the runner and run the three test tasks.
 
 | Step | Action or command | Effect |
 |---|---|---|
 | 1 | `actions/checkout@v5` | Downloads the repository at the triggering commit onto the runner. |
 | 2 | `oven-sh/setup-bun@v2` with `bun-version: 1.4.5` | Installs Bun 1.4.5 and puts `bun` on `PATH`. |
 | 3 | `bun install --frozen-lockfile` | Task 1. Installs dependencies from `bun.lock`. The step fails if the lockfile does not match `package.json`. |
-| 4 | `bun test` | Task 2. Runs every `*.test.js` file under `test/`, including `test/unit.test.js` and `test/lessons.test.js`. The step exits non-zero when any test fails. |
+| 4 | `bun run lint` | Task 2. Runs Biome against the configured JavaScript files. The step exits non-zero on any lint diagnostic. |
+| 5 | `bun test` | Task 3. Runs every `*.test.js` file under `test/`, including `test/unit.test.js`, `test/workflow-validator.test.js`, and `test/lessons.test.js`. The step exits non-zero when any test fails. |
 
 - `test/unit.test.js` holds unit tests for pure functions, such as `splitFrontmatter`.
+- `test/workflow-validator.test.js` holds unit tests for workflow YAML validation.
 - `test/lessons.test.js` holds loader tests and HTTP route tests.
-- Bun discovers both files from the `*.test.js` suffix, so the first job runs every test with one command.
-- A failure in Task 1 stops the job before Task 2.
-- A failure in Task 2 marks the `test` job failed.
+- Bun discovers these files from the `*.test.js` suffix, so the first job runs every test with one command.
+- A failure in Task 1 stops the job before lint and tests.
+- A failure in Task 2 stops the job before tests.
+- A failure in Task 3 marks the `test` job failed.
 - The `build` job does not start unless the `test` job succeeds.
 
 ## build job
@@ -146,18 +151,18 @@ The `build` job declares `needs: test`. It starts on a fresh `ubuntu-latest` run
 | Step | Action or command | Effect |
 |---|---|---|
 | 1 | `actions/checkout@v5` | Downloads the repository again because each job has a fresh runner filesystem. |
-| 2 | `docker build -t lesson-server:ci .` | Task 3. Builds the root `Dockerfile` with the repository as context and tags the image `lesson-server:ci` on the runner. |
-| 3 | `docker run` and `curl` checks | Task 4. Starts the image, waits for `/health`, checks `/health`, and requests the containers lesson page. |
-| 4 | `test "$(docker run --rm lesson-server:ci id -u)" = "1000"` | Task 5. Starts a fresh container from the same image, reads the process user id, and fails unless the value is `1000`. |
+| 2 | `docker build -t lesson-server:ci .` | Task 4. Builds the root `Dockerfile` with the repository as context and tags the image `lesson-server:ci` on the runner. |
+| 3 | `docker run` and `curl` checks | Task 5. Starts the image, waits for `/health`, checks `/health`, and requests the containers lesson page. |
+| 4 | `test "$(docker run --rm lesson-server:ci id -u)" = "1000"` | Task 6. Starts a fresh container from the same image, reads the process user id, and fails unless the value is `1000`. |
 | 5 | `docker rm -f lesson-server` | Stops and removes the smoke-test container. Runs with `if: always()`. |
-| 6 | `docker save lesson-server:ci \| gzip > lesson-server-${GITHUB_SHA}.tar.gz` | Task 6. Exports the image filesystem and metadata to a compressed archive named for the commit. |
-| 7 | `actions/upload-artifact@v6` | Task 6. Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
+| 6 | `docker save lesson-server:ci \| gzip > lesson-server-${GITHUB_SHA}.tar.gz` | Task 7. Exports the image filesystem and metadata to a compressed archive named for the commit. |
+| 7 | `actions/upload-artifact@v6` | Task 7. Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
 
-- Task 4 publishes container port 3000 on `127.0.0.1:3000` only.
+- Task 5 publishes container port 3000 on `127.0.0.1:3000` only.
 - The retry loop allows 30 seconds for the server to answer `/health`.
 - The final health request and the lesson request both use `curl -fsS`, so an error status fails the step.
-- Task 5 matches `USER bun` in the Dockerfile, which runs the process as uid `1000`.
-- Task 6 runs only when the smoke test and user check pass.
+- Task 6 matches `USER bun` in the Dockerfile, which runs the process as uid `1000`.
+- Task 7 runs only when the smoke test and user check pass.
 - The build job has no write access to releases. It transfers the archive through an Actions artifact.
 - A workflow artifact is temporary storage attached to the run. The `release` job turns it into a durable release asset.
 
@@ -170,7 +175,7 @@ The `release` job runs only when a commit is pushed to `main`. It declares `need
 | 1 | `actions/download-artifact@v7` | Downloads the `lesson-server-image` artifact into the release runner workspace. |
 | 2 | `docker load -i lesson-server-${GITHUB_SHA}.tar.gz` | Restores the image as `lesson-server:ci` from the downloaded archive. |
 | 3 | `docker login ghcr.io` | Logs in with `github.actor` and the job `GITHUB_TOKEN` over standard input. |
-| 4 | `docker tag` and `docker push` | Task 7. Pushes the image as `ghcr.io/<owner>/<repo>:<full-sha>` and `:latest`. |
+| 4 | `docker tag` and `docker push` | Task 8. Pushes the image as `ghcr.io/<owner>/<repo>:<full-sha>` and `:latest`. |
 | 5 | `gh release create` or `gh release upload` | Creates GitHub release tag `build-<run_number>` at the commit and attaches the image archive. |
 
 - The tag uses `GITHUB_RUN_NUMBER`, such as `build-42`.

@@ -13,19 +13,19 @@ export function createApp() {
   app.set("view engine", "ejs");
   app.set("views", fileURLToPath(new URL("../views/", import.meta.url)));
   app.use(express.static(fileURLToPath(new URL("../public/", import.meta.url))));
-  app.get("/vendor/motion.js", (req, res) => {
+  app.get("/vendor/motion.js", (_req, res) => {
     res.sendFile(motionBundle, { maxAge: "365d", immutable: true });
   });
-  app.get("/vendor/lucide.js", (req, res) => {
+  app.get("/vendor/lucide.js", (_req, res) => {
     res.sendFile(lucideBundle, { maxAge: "365d", immutable: true });
   });
 
-  app.get("/health", (req, res) => res.json({ ok: true }));
+  app.get("/health", (_req, res) => res.json({ ok: true }));
   app.use(validators);
   app.use(cases);
   app.use(lessons);
-  app.use((req, res) => res.status(404).render("not-found", { slug: null }));
-  app.use((err, req, res, next) => {
+  app.use((_req, res) => res.status(404).render("not-found", { slug: null }));
+  app.use((err, _req, res, _next) => {
     console.error(err);
     res.status(500).type("text/plain").send("server error");
   });

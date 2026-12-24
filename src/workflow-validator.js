@@ -411,7 +411,6 @@ function validateDispatchInputs(node, addError, addWarning) {
       const key = keyName(item);
       if (!key || !INPUT_KEYS.has(key)) {
         if (key) addWarning(item.key, `Unknown input key "${key}" for "${inputName}".`);
-        continue;
       }
     }
     const optionsPair = pairFor(pair.value, "options");

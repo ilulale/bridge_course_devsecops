@@ -337,7 +337,6 @@ const back = document.querySelector("header .back");
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 if (back && finePointer) {
-  let pointerX = 0;
   let pointerY = 0;
   let hasPointer = false;
   let revealFrame = 0;
@@ -361,7 +360,6 @@ if (back && finePointer) {
 
   addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
-    pointerX = event.clientX;
     pointerY = event.clientY;
     hasPointer = true;
     queueReveal();

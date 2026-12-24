@@ -3,7 +3,7 @@ import { getLessons } from "../lessons.js";
 
 export const lessons = Router();
 
-async function list(req, res, next) {
+async function list(_req, res, next) {
   try {
     res.render("index", { lessons: await getLessons() });
   } catch (err) {

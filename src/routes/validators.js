@@ -3,7 +3,7 @@ import { validateWorkflow } from "../workflow-validator.js";
 
 export const validators = Router();
 
-validators.get("/validators/github-actions", (req, res) => {
+validators.get("/validators/github-actions", (_req, res) => {
   res.render("validator", { back: "/lessons/workflow-syntax-and-triggers" });
 });
 
