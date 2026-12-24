@@ -5,7 +5,52 @@ order: 7
 
 # First CI workflow for lint and unit tests
 
+## What linting does
+
+- A linter parses source files and evaluates configured rules against the syntax tree.
+- Biome reports each finding with the file, line, column, rule name, and a short explanation.
+- The recommended ruleset covers unused variables, suspicious control flow, unreachable code, duplicate keys, invalid equality comparisons, and common API misuse.
+- Linting checks code structure without executing the code.
+- Linting does not prove that runtime behavior is correct.
+- A clean lint result means the files satisfy the configured rules.
+- A lint finding makes the command exit with a non-zero status.
+- `biome.json` selects the files and rules that the linter checks.
+
+## Why linting is needed
+
+- Common mistakes appear before code review starts.
+- A fixed rule set gives every group member the same code-quality standard.
+- Reviewers spend time on logic and design instead of mechanical style issues.
+- Suspicious patterns fail a check instead of surviving on reviewer attention.
+- The same linter version and configuration run locally and in CI.
+- An executable lint gate gives every pull request the same static checks.
+- Fast feedback during editing keeps the fix small.
+
+## What unit tests do
+
+- A unit test calls one function or small unit with chosen inputs and asserts the result.
+- `test/unit.test.js` tests `splitFrontmatter` with valid metadata, no frontmatter, an empty block, and an unterminated block.
+- `test/workflow-validator.test.js` tests `validateWorkflow` with valid and invalid workflows.
+- Assertions compare actual values, errors, and exit status with expected values.
+- A passing test records that the covered behavior produced the expected result.
+- A failing test reports the test name, expected value, received value, and failing line.
+- Unit tests do not start a server, read the network, or depend on another test.
+- The test runner exits `0` only when every test passes.
+- Unit tests cover tested behavior and cannot prove the absence of defects outside their assertions.
+
+## Why unit tests are needed
+
+- A failing test catches a regression before the change merges.
+- Tests pin expected behavior so an accidental change becomes visible.
+- Refactoring gains a repeated check that existing behavior still holds.
+- A bug fix adds an assertion that fails before the fix and passes after it.
+- Fast deterministic tests give immediate feedback on every commit and pull request.
+- Test names describe the behavior and failure detail identifies the cause.
+- A single command runs the whole suite on the runner.
+- The test suite becomes a required gate only when CI runs it and reports a status.
+
 ## Local checks
+@@
 
 - `bun run lint` runs Biome against the JavaScript source, tests, and browser scripts.
 - `bun test` runs the test suite through the Bun test runner.
