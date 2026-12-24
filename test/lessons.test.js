@@ -201,8 +201,10 @@ test("serves the CI workflow walkthrough case", async () => {
   const res = await fetch(`${base}/cases/ci-workflow-walkthrough`);
   expect(res.status).toBe(200);
   const html = await res.text();
-  expect(html).toContain("Task 6");
-  expect(html.replace(/<[^>]+>/g, "")).toContain("Run linter");
+  const text = html.replace(/<[^>]+>/g, "");
+  expect(text).toContain("Restore Bun install cache");
+  expect(text).toContain("test (1.4.0)");
+  expect(text).toContain("Run linter");
   expect(html).toContain("<h2>release job</h2>");
   expect(html).toContain("repository Releases page");
   expect(html).toContain("GH_REPO");
@@ -210,6 +212,28 @@ test("serves the CI workflow walkthrough case", async () => {
 
   const docker = await (await fetch(`${base}/cases/dockerfile-walkthrough`)).text();
   expect(docker).toContain('class="back" href="/lessons/containers-and-images"');
+});
+
+test("serves cache and matrix example pages linked from lesson 8", async () => {
+  const lesson = await (await fetch(`${base}/lessons/caching-and-matrix-builds`)).text();
+  expect(lesson).toContain('href="/cases/bun-install-cache"');
+  expect(lesson).toContain('href="/cases/matrix-builds"');
+
+  const cacheRes = await fetch(`${base}/cases/bun-install-cache`);
+  expect(cacheRes.status).toBe(200);
+  const cacheHtml = await cacheRes.text();
+  const cacheText = cacheHtml.replace(/<[^>]+>/g, "");
+  expect(cacheText).toContain("actions/cache@v6");
+  expect(cacheText).toContain("~/.bun/install/cache");
+  expect(cacheHtml).toContain('class="back" href="/lessons/caching-and-matrix-builds"');
+
+  const matrixRes = await fetch(`${base}/cases/matrix-builds`);
+  expect(matrixRes.status).toBe(200);
+  const matrixHtml = await matrixRes.text();
+  const matrixText = matrixHtml.replace(/<[^>]+>/g, "");
+  expect(matrixText).toContain("test (1.4.0)");
+  expect(matrixText).toContain("fail-fast: false");
+  expect(matrixHtml).toContain('class="back" href="/lessons/caching-and-matrix-builds"');
 });
 
 test("serves the GitHub Actions workflow validator and API", async () => {

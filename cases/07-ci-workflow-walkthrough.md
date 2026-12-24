@@ -6,7 +6,7 @@ back: /lessons/cicd-concepts
 
 # CI workflow job by job
 
-The workflow runs on every pull request to `main` and every push to `main`. It contains three jobs and eight tasks.
+The workflow runs on every pull request to `main` and every push to `main`. It contains three jobs. The `test` job expands into two matrix jobs, one for each Bun version.
 
 ```yaml
 name: ci
@@ -22,12 +22,24 @@ permissions:
 
 jobs:
   test:
+    name: test (${{ matrix.bun }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bun: [1.4.0, 1.4.5]
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.5
+          bun-version: ${{ matrix.bun }}
+      - name: Restore Bun install cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ matrix.bun }}-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-${{ matrix.bun }}-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Run linter
@@ -117,54 +129,52 @@ jobs:
 | `permissions` | `contents: read` | Gives every job read access to repository contents by default. |
 | `release.permissions` | `contents: write`, `packages: write` | Gives only the `release` job write access to repository contents and packages. |
 
-- A pull request verifies the proposed change before merge and stops after the `build` job.
-- A push to `main` re-verifies the merged commit and runs the `release` job.
+- A pull request verifies the proposed change before merge and stops after `build`.
+- A push to `main` re-verifies the merged commit and runs `release`.
 - The `release` job pushes the image to GHCR and attaches the image archive to a GitHub release.
 - The `release` job cannot start on a pull request because of its `if` condition.
-- A pull request stops after the `build` job and never pushes to the registry.
 
 ## test job
 
-The `test` job runs on `ubuntu-latest`. Its five steps prepare the runner and run the three test tasks.
+The `test` job runs on `ubuntu-latest`. The matrix expands it into `test (1.4.0)` and `test (1.4.5)`. Each leg installs dependencies from the cache, runs Biome, and runs the tests.
 
 | Step | Action or command | Effect |
 |---|---|---|
 | 1 | `actions/checkout@v5` | Downloads the repository at the triggering commit onto the runner. |
-| 2 | `oven-sh/setup-bun@v2` with `bun-version: 1.4.5` | Installs Bun 1.4.5 and puts `bun` on `PATH`. |
-| 3 | `bun install --frozen-lockfile` | Task 1. Installs dependencies from `bun.lock`. The step fails if the lockfile does not match `package.json`. |
-| 4 | `bun run lint` | Task 2. Runs Biome against the configured JavaScript files. The step exits non-zero on any lint diagnostic. |
-| 5 | `bun test` | Task 3. Runs every `*.test.js` file under `test/`, including `test/unit.test.js`, `test/workflow-validator.test.js`, and `test/lessons.test.js`. The step exits non-zero when any test fails. |
+| 2 | `oven-sh/setup-bun@v2` with `bun-version: ${{ matrix.bun }}` | Installs the Bun version selected by the matrix leg. |
+| 3 | `actions/cache@v6` | Restores `~/.bun/install/cache` under a key for the OS, Bun version, and `bun.lock` hash. |
+| 4 | `bun install --frozen-lockfile` | Installs dependencies from `bun.lock`. Fails if the lockfile does not match `package.json`. |
+| 5 | `bun run lint` | Runs Biome against `src`, `test`, and `public` JavaScript. |
+| 6 | `bun test` | Runs every `*.test.js` file under `test/`, including unit tests and route tests. |
 
-- `test/unit.test.js` holds unit tests for pure functions, such as `splitFrontmatter`.
+- `test/unit.test.js` holds unit tests for pure functions such as `splitFrontmatter`.
 - `test/workflow-validator.test.js` holds unit tests for workflow YAML validation.
 - `test/lessons.test.js` holds loader tests and HTTP route tests.
-- Bun discovers these files from the `*.test.js` suffix, so the first job runs every test with one command.
-- A failure in Task 1 stops the job before lint and tests.
-- A failure in Task 2 stops the job before tests.
-- A failure in Task 3 marks the `test` job failed.
-- The `build` job does not start unless the `test` job succeeds.
+- Each matrix leg has its own runner, workspace, Bun version, and cache entry.
+- `fail-fast: false` keeps the other leg running after one leg fails.
+- The `build` job does not start unless both matrix legs succeed.
 
 ## build job
 
-The `build` job declares `needs: test`. It starts on a fresh `ubuntu-latest` runner after the `test` job passes.
+The `build` job declares `needs: test`. It waits for both matrix legs and starts on a fresh `ubuntu-latest` runner.
 
 | Step | Action or command | Effect |
 |---|---|---|
 | 1 | `actions/checkout@v5` | Downloads the repository again because each job has a fresh runner filesystem. |
-| 2 | `docker build -t lesson-server:ci .` | Task 4. Builds the root `Dockerfile` with the repository as context and tags the image `lesson-server:ci` on the runner. |
-| 3 | `docker run` and `curl` checks | Task 5. Starts the image, waits for `/health`, checks `/health`, and requests the containers lesson page. |
-| 4 | `test "$(docker run --rm lesson-server:ci id -u)" = "1000"` | Task 6. Starts a fresh container from the same image, reads the process user id, and fails unless the value is `1000`. |
+| 2 | `docker build -t lesson-server:ci .` | Builds the root `Dockerfile` with the repository as context and tags the image `lesson-server:ci`. |
+| 3 | `docker run` and `curl` checks | Starts the image, waits for `/health`, checks `/health`, and requests the containers lesson page. |
+| 4 | `test "$(docker run --rm lesson-server:ci id -u)" = "1000"` | Starts a fresh container from the same image, reads the process user id, and fails unless the value is `1000`. |
 | 5 | `docker rm -f lesson-server` | Stops and removes the smoke-test container. Runs with `if: always()`. |
-| 6 | `docker save lesson-server:ci \| gzip > lesson-server-${GITHUB_SHA}.tar.gz` | Task 7. Exports the image filesystem and metadata to a compressed archive named for the commit. |
-| 7 | `actions/upload-artifact@v6` | Task 7. Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
+| 6 | `docker save lesson-server:ci \| gzip > lesson-server-${GITHUB_SHA}.tar.gz` | Exports the image filesystem and metadata to a compressed archive named for the commit. |
+| 7 | `actions/upload-artifact@v6` | Uploads the archive as the workflow artifact `lesson-server-image` and keeps it for 7 days. |
 
-- Task 5 publishes container port 3000 on `127.0.0.1:3000` only.
+- The smoke test publishes container port 3000 on `127.0.0.1:3000` only.
 - The retry loop allows 30 seconds for the server to answer `/health`.
 - The final health request and the lesson request both use `curl -fsS`, so an error status fails the step.
-- Task 6 matches `USER bun` in the Dockerfile, which runs the process as uid `1000`.
-- Task 7 runs only when the smoke test and user check pass.
+- The user check matches `USER bun` in the Dockerfile, which runs the process as uid `1000`.
+- The export and upload run only when the smoke test and user check pass.
 - The build job has no write access to releases. It transfers the archive through an Actions artifact.
-- A workflow artifact is temporary storage attached to the run. The `release` job turns it into a durable release asset.
+- The `release` job turns the temporary artifact into a durable release asset.
 
 ## release job
 
@@ -175,7 +185,7 @@ The `release` job runs only when a commit is pushed to `main`. It declares `need
 | 1 | `actions/download-artifact@v7` | Downloads the `lesson-server-image` artifact into the release runner workspace. |
 | 2 | `docker load -i lesson-server-${GITHUB_SHA}.tar.gz` | Restores the image as `lesson-server:ci` from the downloaded archive. |
 | 3 | `docker login ghcr.io` | Logs in with `github.actor` and the job `GITHUB_TOKEN` over standard input. |
-| 4 | `docker tag` and `docker push` | Task 8. Pushes the image as `ghcr.io/<owner>/<repo>:<full-sha>` and `:latest`. |
+| 4 | `docker tag` and `docker push` | Pushes the image as `ghcr.io/<owner>/<repo>:<full-sha>` and `:latest`. |
 | 5 | `gh release create` or `gh release upload` | Creates GitHub release tag `build-<run_number>` at the commit and attaches the image archive. |
 
 - The tag uses `GITHUB_RUN_NUMBER`, such as `build-42`.
@@ -191,7 +201,8 @@ The `release` job runs only when a commit is pushed to `main`. It declares `need
 
 ## Failure and cleanup
 
-- A failed task marks its job failed and skips later steps in that job by default.
+- A failed step marks its job failed and skips later steps in that job by default.
+- A failed matrix leg marks the `test` job failed. `fail-fast: false` still lets the other leg finish.
 - The `Stop container` step uses `if: always()`, so it attempts cleanup after a failed smoke test.
 - A failed `test` or `build` job skips the `release` job because of `needs`.
 - Each job receives a fresh runner. The uploaded artifact is the only file transferred from `build` to `release`.

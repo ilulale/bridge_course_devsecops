@@ -16,6 +16,8 @@ order: 8
 - A cache hit skips dependency downloads and shortens the install step.
 - A cache miss leaves the install step to download every package from the registry.
 
+- The [Bun install cache in the CI workflow](/cases/bun-install-cache) page walks through the cache step and key from `.github/workflows/ci.yml`.
+
 ## Why dependency caching is needed
 
 - A clean hosted runner starts with no package cache.
@@ -69,6 +71,8 @@ order: 8
 - A downstream job with `needs: test` waits for every expanded matrix job.
 - The downstream job is skipped when any matrix leg fails.
 - The overall matrix job is green only when every leg succeeds.
+
+- The [matrix builds in the CI workflow](/cases/matrix-builds) page walks through the matrix job and downstream build dependency from `.github/workflows/ci.yml`.
 
 ## Why matrix builds are needed
 
