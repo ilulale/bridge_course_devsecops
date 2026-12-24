@@ -153,47 +153,12 @@ if (motion && !reduceMotion) {
 }
 
 {
-  const overlay = document.createElement("div");
-  overlay.id = "scroll-speed";
-  overlay.title = "Vertical scroll speed";
-  overlay.setAttribute("aria-hidden", "true");
-  overlay.textContent = "0 px/s";
-  Object.assign(overlay.style, {
-    position: "fixed",
-    top: "12px",
-    right: "12px",
-    zIndex: "1000",
-    padding: "4px 8px",
-    border: "1px solid var(--outline-variant)",
-    borderRadius: "9999px",
-    background: "color-mix(in srgb, var(--surface-container-high) 88%, transparent)",
-    backdropFilter: "blur(8px)",
-    color: "var(--on-surface-variant)",
-    fontFamily: "\"Spline Sans Mono\", ui-monospace, monospace",
-    fontSize: "11px",
-    lineHeight: "16px",
-    fontVariantNumeric: "tabular-nums",
-    letterSpacing: "0.01em",
-    pointerEvents: "none",
-    userSelect: "none",
-  });
-  const printStyle = document.createElement("style");
-  printStyle.textContent = "@media print { #scroll-speed { display: none !important; } }";
-  document.head.append(printStyle);
-  document.body.append(overlay);
-
   let lastY = scrollY;
   let lastTime = 0;
   let speed = 0;
   let settleTimer = 0;
 
-  function paintSpeed() {
-    const magnitude = Math.abs(speed);
-    if (magnitude < 0.5) {
-      overlay.textContent = "0 px/s";
-    } else {
-      overlay.textContent = `${speed > 0 ? "↓" : "↑"} ${Math.round(magnitude).toLocaleString("en-US")} px/s`;
-    }
+  function publishSpeed() {
     window.dispatchEvent(new CustomEvent("scroll-speed", { detail: { speed } }));
   }
 
@@ -205,7 +170,7 @@ if (motion && !reduceMotion) {
       if (dt > 0) {
         const instant = ((y - lastY) / dt) * 1000;
         speed = speed === 0 ? instant : speed * 0.65 + instant * 0.35;
-        paintSpeed();
+        publishSpeed();
       }
     }
     lastY = y;
@@ -214,7 +179,7 @@ if (motion && !reduceMotion) {
     settleTimer = setTimeout(() => {
       lastTime = 0;
       speed = 0;
-      paintSpeed();
+      publishSpeed();
     }, 180);
   }, { passive: true });
 }
