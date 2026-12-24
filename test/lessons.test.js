@@ -176,7 +176,13 @@ test("links to the neighbouring lessons", async () => {
   const last = await (await fetch(`${base}/lessons/uploading-build-artifacts`)).text();
   expect(last).toContain('class="lesson-nav-item previous"');
   expect(last).toContain('href="/lessons/caching-and-matrix-builds"');
-  expect(last).not.toContain('class="lesson-nav-item next"');
+  expect(last).toContain('class="lesson-nav-item next"');
+  expect(last).toContain('href="/lessons/token-auth-and-automated-docker-builds"');
+
+  const tenth = await (await fetch(`${base}/lessons/token-auth-and-automated-docker-builds`)).text();
+  expect(tenth).toContain('class="lesson-nav-item previous"');
+  expect(tenth).toContain('href="/lessons/uploading-build-artifacts"');
+  expect(tenth).not.toContain('class="lesson-nav-item next"');
 });
 
 test("serves case studies and links them from lesson 2", async () => {
@@ -257,6 +263,20 @@ test("serves the build artifacts case linked from lesson 9", async () => {
   expect(text).toContain("merge-multiple: true");
   expect(text).toContain("lesson-server-image");
   expect(html).toContain('class="back" href="/lessons/uploading-build-artifacts"');
+});
+
+test("serves the token login and image push case linked from lesson 10", async () => {
+  const lesson = await (await fetch(`${base}/lessons/token-auth-and-automated-docker-builds`)).text();
+  expect(lesson).toContain('href="/cases/token-login-and-push"');
+
+  const res = await fetch(`${base}/cases/token-login-and-push`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  const text = html.replace(/<[^>]+>/g, "");
+  expect(text).toContain("packages: write");
+  expect(text).toContain("docker login");
+  expect(text).toContain("docker push");
+  expect(html).toContain('class="back" href="/lessons/token-auth-and-automated-docker-builds"');
 });
 
 test("serves the GitHub Actions workflow validator and API", async () => {
