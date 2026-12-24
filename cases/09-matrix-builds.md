@@ -82,15 +82,6 @@ back: /lessons/caching-and-matrix-builds
 - `release` declares `needs: build`, so it is skipped when `build` is skipped.
 - The build image is built once after the matrix passes. The matrix does not multiply image builds.
 
-## Matrix fields not used
-
-- This workflow does not define `include`, `exclude`, or `max-parallel`.
-- Every listed `bun` value produces one job.
-- `include` would add extra combinations or extra variables to selected jobs.
-- `exclude` would remove a combination from the matrix.
-- `max-parallel` would cap how many matrix legs run at the same time.
-- The two-value matrix uses default parallel scheduling and no exclusions.
-
 ## Verification
 
 - Open the workflow run from a pull request targeting `main`.
