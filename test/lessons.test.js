@@ -345,6 +345,7 @@ test("serves the Semgrep workflow case linked from lesson 16", async () => {
   expect(text).toContain("semgrep/semgrep:1.190.0");
   expect(text).toContain("SEMGREP_SEND_METRICS");
   expect(text).toContain("semgrep-sarif");
+  expect(text).toContain("Pull request comment job");
   expect(html).toContain('class="back" href="/lessons/static-analysis-with-semgrep"');
 
   const raw = await (await fetch(`${base}/cases/semgrep-workflow/raw`)).text();
@@ -352,6 +353,8 @@ test("serves the Semgrep workflow case linked from lesson 16", async () => {
   expect(excerpt).toBeTruthy();
   const workflow = await Bun.file(".github/workflows/ci.yml").text();
   expect(workflow).toContain(excerpt);
+  expect(workflow).toContain("semgrep-comment:");
+  expect(workflow).toContain("Comment Semgrep findings on pull request");
 });
 
 test("serves the GitHub Actions workflow validator and API", async () => {

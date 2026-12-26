@@ -61,6 +61,19 @@ back: /lessons/static-analysis-with-semgrep
 - `if-no-files-found: warn` keeps the upload step from masking the original scan failure when no report was written.
 - `retention-days: 7` matches the other report and image artifacts in the workflow.
 
+## Pull request comment job
+
+- The `semgrep-comment` job runs after `semgrep` with `needs: semgrep`.
+- `if: always() && github.event_name == 'pull_request'` runs the comment job even when the scan failed and skips it on pushes.
+- `actions/download-artifact@v7` downloads the `semgrep-sarif` artifact to `semgrep-report`.
+- `actions/github-script@v9` reads `semgrep-report/semgrep.sarif` and builds one comment with severity, file and line, rule link, message, and code snippet.
+- The comment starts with the hidden marker `<!-- semgrep-report -->`.
+- The script updates an existing bot comment with the marker instead of posting a new comment on every push.
+- A clean scan removes the existing comment. A missing SARIF report leaves a comment pointing to the failed `semgrep` job log.
+- `pull-requests: write` permits creating, updating, and deleting the pull request comment.
+- The comment lists up to 25 findings and points to the `semgrep-sarif` artifact when the report has more.
+- The [workflow file](https://github.com/ilulale/bridge_course_devsecops/blob/main/.github/workflows/ci.yml) contains the complete script.
+
 ## Required check and verification
 
 - The job key `semgrep` and `name: semgrep` produce the check name `semgrep`.
