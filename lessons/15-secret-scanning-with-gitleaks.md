@@ -88,6 +88,7 @@ docker run --rm ghcr.io/gitleaks/gitleaks:latest version
 ## Triggering the gate on a test branch
 
 - A test branch verifies that the gate fails on a matching value without exposing a real credential.
+- [Pull request #1](https://github.com/ilulale/bridge_course_devsecops/pull/1) is a reference run from the `test/gitleaks-trigger` branch. It shows the failed `gitleaks` check and the review comment with the rule ID and fingerprint. The pull request must not be merged.
 - The value below is a fake AWS access key ID used to trigger the default `aws-access-token` rule. It does not belong to an AWS account.
 - The value is the prefix `AKIA` followed by the sixteen characters `Q7Z3M4X6W2K5P7R5`. The `printf` command joins the two parts into the test file.
 - The default `EXAMPLE` allowlist does not match this test value, so Gitleaks reports it.
