@@ -369,6 +369,10 @@ test("serves the Trivy workflow case linked from lesson 17", async () => {
   const workflow = await Bun.file(".github/workflows/ci.yml").text();
   expect(workflow).toContain("dependency-scan:");
   expect(workflow).toContain("Scan image with Trivy");
+  expect(workflow).toContain("trivy-fs-sarif");
+  expect(workflow).toContain("trivy-image-sarif");
+  expect(workflow).toContain("trivy-comment:");
+  expect(workflow).toContain("Comment Trivy findings on pull request");
 
   const raw = await (await fetch(`${base}/cases/trivy-workflow/raw`)).text();
   const excerpts = [...raw.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) =>
