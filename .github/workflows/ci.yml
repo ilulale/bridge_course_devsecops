@@ -241,8 +241,18 @@ jobs:
           aquasec/trivy:latest fs
           --scanners vuln
           --severity HIGH,CRITICAL
+          --format sarif
+          --output /repo/trivy-fs.sarif
           --exit-code 1
           /repo
+      - name: Upload dependency SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trivy-fs-sarif
+          path: trivy-fs.sarif
+          if-no-files-found: warn
+          retention-days: 7
 
   build:
     needs: test
@@ -266,12 +276,23 @@ jobs:
         run: >-
           docker run --rm
           -v /var/run/docker.sock:/var/run/docker.sock
+          -v "$PWD:/repo"
           aquasec/trivy:latest image
           --scanners vuln
           --severity HIGH,CRITICAL
           --ignore-unfixed
+          --format sarif
+          --output /repo/trivy-image.sarif
           --exit-code 1
           lesson-server:ci
+      - name: Upload image SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trivy-image-sarif
+          path: trivy-image.sarif
+          if-no-files-found: warn
+          retention-days: 7
       - name: Start container and smoke test
         run: |
           docker run -d --name lesson-server -p 127.0.0.1:3000:3000 lesson-server:ci
@@ -294,6 +315,236 @@ jobs:
           name: lesson-server-image
           path: lesson-server-${{ github.sha }}.tar.gz
           retention-days: 7
+
+  trivy-comment:
+    if: always() && github.event_name == 'pull_request'
+    needs: [dependency-scan, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Download dependency SARIF report
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: trivy-fs-sarif
+          path: trivy-reports
+      - name: Download image SARIF report
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: trivy-image-sarif
+          path: trivy-reports
+      - name: Comment Trivy findings on pull request
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require("node:fs");
+            const marker = "<!-- trivy-report -->";
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const head = context.payload.pull_request.head.sha.slice(0, 7);
+            const reports = [
+              {
+                name: "Dependencies (`trivy fs`)",
+                artifact: "trivy-fs-sarif",
+                path: "trivy-reports/trivy-fs.sarif",
+              },
+              {
+                name: "Container image (`trivy image`)",
+                artifact: "trivy-image-sarif",
+                path: "trivy-reports/trivy-image.sarif",
+              },
+            ];
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (comment) => comment.user?.type === "Bot" && comment.body?.includes(marker),
+            );
+
+            function escapeInline(text) {
+              return String(text).replace(/`/g, "'").replace(/\s+/g, " ").trim();
+            }
+
+            function field(text, label) {
+              const match = String(text).match(new RegExp(`^${label}:\\s*(.+)$`, "m"));
+              return match ? match[1].trim() : "";
+            }
+
+            function normalizeSeverity(raw) {
+              const value = String(raw ?? "").toUpperCase();
+              if (["CRITICAL", "HIGH", "MEDIUM", "LOW"].includes(value)) return value;
+              if (value === "ERROR") return "HIGH";
+              if (value === "WARNING") return "MEDIUM";
+              return "LOW";
+            }
+
+            async function save(body) {
+              try {
+                if (existing) {
+                  await github.rest.issues.updateComment({
+                    owner,
+                    repo,
+                    comment_id: existing.id,
+                    body,
+                  });
+                } else {
+                  await github.rest.issues.createComment({
+                    owner,
+                    repo,
+                    issue_number,
+                    body,
+                  });
+                }
+              } catch (error) {
+                core.warning(`Could not write the Trivy comment: ${error.message}`);
+              }
+            }
+
+            const findings = [];
+            const missing = [];
+
+            for (const report of reports) {
+              if (!fs.existsSync(report.path)) {
+                missing.push(report);
+                continue;
+              }
+
+              const sarif = JSON.parse(fs.readFileSync(report.path, "utf8"));
+              for (const run of sarif.runs ?? []) {
+                const rules = new Map(
+                  (run.tool?.driver?.rules ?? []).map((rule) => [rule.id, rule]),
+                );
+                for (const result of run.results ?? []) {
+                  const rule = rules.get(result.ruleId) ?? {};
+                  const message = result.message?.text ?? "";
+                  const location = result.locations?.[0]?.physicalLocation;
+                  const uri = location?.artifactLocation?.uri ?? "";
+                  const line = location?.region?.startLine;
+                  const tags = Array.isArray(rule.properties?.tags) ? rule.properties.tags : [];
+                  const severityTag = tags.find((tag) =>
+                    /^(CRITICAL|HIGH|MEDIUM|LOW)$/i.test(String(tag)),
+                  );
+                  const pkgName = field(message, "Package");
+                  let title = String(
+                    rule.shortDescription?.text || field(message, "Vulnerability") || "Vulnerability",
+                  )
+                    .replace(/\.$/, "")
+                    .trim();
+                  if (pkgName) {
+                    const prefix = `${pkgName.toLowerCase()}:`;
+                    while (title.toLowerCase().startsWith(prefix)) {
+                      title = title.slice(prefix.length).trim();
+                    }
+                  }
+
+                  const isImage = report.name.includes("trivy image");
+                  findings.push({
+                    scope: report.name,
+                    ruleId: result.ruleId ?? rule.id ?? "unknown",
+                    severity: normalizeSeverity(
+                      field(message, "Severity") ||
+                        severityTag ||
+                        result.level ||
+                        rule.defaultConfiguration?.level,
+                    ),
+                    packageName: pkgName || title,
+                    version: field(message, "Installed Version"),
+                    fixed: field(message, "Fixed Version"),
+                    location: uri ? (line && !isImage ? `${uri}:${line}` : uri) : "image",
+                    title,
+                    helpUri: rule.helpUri,
+                  });
+                }
+              }
+            }
+
+            if (findings.length === 0) {
+              if (missing.length === reports.length) {
+                await save(
+                  [
+                    marker,
+                    "## Trivy findings",
+                    "",
+                    "No Trivy SARIF report was produced. Check the `dependency-scan` and `build` job logs for the scanner error.",
+                  ].join("\n"),
+                );
+                return;
+              }
+              if (existing) {
+                try {
+                  await github.rest.issues.deleteComment({
+                    owner,
+                    repo,
+                    comment_id: existing.id,
+                  });
+                } catch (error) {
+                  core.warning(`Could not remove the Trivy comment: ${error.message}`);
+                }
+              }
+              return;
+            }
+
+            const rank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+            const lines = [
+              marker,
+              "## Trivy findings",
+              "",
+              `The Trivy scans reported ${findings.length} finding${findings.length === 1 ? "" : "s"} for commit \`${head}\`.`,
+              "",
+            ];
+
+            if (missing.length > 0) {
+              lines.push(
+                `The ${missing.map((report) => report.name).join(" and ")} report was not produced. Check the corresponding job log.`,
+                "",
+              );
+            }
+
+            let shown = 0;
+            for (const report of reports) {
+              const scoped = findings
+                .filter((finding) => finding.scope === report.name)
+                .sort((a, b) => rank[a.severity] - rank[b.severity]);
+              if (scoped.length === 0) continue;
+
+              lines.push(`### ${report.name}`, "");
+              for (const finding of scoped) {
+                if (shown >= 25) break;
+                const pkg = finding.version
+                  ? `${finding.packageName}@${finding.version}`
+                  : finding.packageName;
+                const rule = finding.helpUri
+                  ? `[\`${escapeInline(finding.ruleId)}\`](${finding.helpUri})`
+                  : `\`${escapeInline(finding.ruleId)}\``;
+                const fixed = finding.fixed
+                  ? `Fixed in \`${escapeInline(finding.fixed)}\`.`
+                  : "No fixed version listed.";
+                lines.push(
+                  `- **${finding.severity}** \`${escapeInline(pkg)}\` at \`${escapeInline(finding.location)}\` in ${rule}: ${escapeInline(finding.title)}. ${fixed}`,
+                );
+                shown += 1;
+              }
+              lines.push("");
+            }
+
+            if (findings.length > shown) {
+              lines.push(
+                `Showing ${shown} of ${findings.length} findings. Download the \`trivy-fs-sarif\` and \`trivy-image-sarif\` artifacts for the full reports.`,
+                "",
+              );
+            }
+
+            lines.push(
+              "Open the failed `dependency-scan` or `build` check for the scan logs and SARIF artifacts.",
+            );
+            await save(lines.join("\n"));
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
