@@ -5,7 +5,7 @@ This repository is the starter app for the three-day DevSecOps bridge course at 
 Read the lessons at https://tcetbridge.hznlabs.cc/. The same lessons are in [lessons/](lessons/) in this repository. The site runs the same app as `main`.
 
 > [!WARNING]
-> This starter repository is intentionally flawed. The `day_one_hw` and `day_two_hw` branches pin a known-vulnerable dependency, and the open test pull requests contain planted secrets, unsafe code, and vulnerable packages so the Day 3 scanners have something to catch. Do not fix them before the Day 3 lessons. Lessons 15 to 19 explain each finding and its remediation.
+> This starter repository is intentionally flawed. The `day_one_hw`, `day_two_hw`, and `day_three_hw` branches pin a known-vulnerable dependency, and the open test pull requests contain planted secrets, unsafe code, and vulnerable packages so the Day 3 scanners have something to catch. Do not fix them before the Day 3 lessons. Lessons 15 to 20 explain each finding and its remediation.
 
 ## How the course uses this repository
 
@@ -20,6 +20,7 @@ Read the lessons at https://tcetbridge.hznlabs.cc/. The same lessons are in [les
 |---|---|---|
 | `day_one_hw` | App, tests, lessons 00 to 05, and case studies. No `Dockerfile`, `.dockerignore`, or workflow. | A multi-stage non-root `Dockerfile`, `.dockerignore`, a local image build, and a first image push to `ghcr.io`. |
 | `day_two_hw` | Day 1 result plus a workflow with `test`, `build`, and `release` jobs: triggers, lint, tests, cache, Bun version matrix, JUnit artifacts, image build, GHCR push, and GitHub release. | The `deploy` job, `workflow_dispatch` trigger, Render web service, `production` environment with approval, required status checks, and failure debugging. |
+| `day_three_hw` | Day 2 result plus lessons through 20. The workflow has `test`, `build`, `release`, and `deploy`. It has no security jobs. The app contains a planted `eval` route and a vulnerable `minimist` dependency. | Gitleaks, Semgrep, Trivy `fs` and `image` gates, SARIF uploads, required status checks, the failed-run evidence, and remediation of the planted findings. |
 | `main` | Full reference implementation with all lessons, cases, and CI jobs below. | Nothing. Use it to check your work. |
 
 ### Course at a glance
