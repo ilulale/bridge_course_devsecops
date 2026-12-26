@@ -16,9 +16,19 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
 </script>
 </head>
 <body>
-<header><a href="/">DevSecOps Course</a></header>
+<header>
+  <a href="/">DevSecOps Course</a>
+  <button id="search-toggle" class="search-toggle" type="button" aria-label="Search lessons" aria-controls="lesson-search-panel" aria-expanded="false" title="Search lessons"><i data-lucide="search"></i></button>
+</header>
 <main>
 <h1>Lessons</h1>
+<div id="lesson-search-panel" class="search-panel" hidden>
+  <div class="search" role="search">
+    <label class="search-label" for="lesson-search">Search lessons</label>
+    <input id="lesson-search" class="search-input" type="search" placeholder="Try docker, pull request, or cicd" autocomplete="off" spellcheck="false" aria-controls="search-results">
+    <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
+  </div>
+</div>
 <% const days = new Map(); lessons.forEach((lesson, index) => { const day = lesson.order <= 5 ? 1 : lesson.order <= 13 ? 2 : 3; if (!days.has(day)) days.set(day, []); days.get(day).push({ lesson, index }); }); %>
 <% for (const [day, items] of days) { %>
 <section class="day-group" aria-labelledby="day-<%= day %>">
@@ -38,8 +48,14 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
   </ol>
 </section>
 <% } %>
+<section id="search-results" class="search-results" hidden aria-label="Search results">
+  <p id="search-empty" class="search-empty" hidden></p>
+  <ol id="search-list" class="lessons search-list"></ol>
+</section>
 </main>
 <script src="/vendor/motion.js" defer></script>
 <script src="/animations.js" defer></script>
+<script src="/vendor/lucide.js" defer></script>
+<script src="/search.js" defer></script>
 </body>
 </html>

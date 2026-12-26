@@ -7,6 +7,7 @@ import json from "highlight.js/lib/languages/json";
 import yaml from "highlight.js/lib/languages/yaml";
 import dockerfile from "highlight.js/lib/languages/dockerfile";
 import plaintext from "highlight.js/lib/languages/plaintext";
+import { lessonBodyText } from "./search.js";
 
 hljs.registerLanguage("bash", bash);
 hljs.registerLanguage("javascript", javascript);
@@ -78,6 +79,7 @@ export async function loadLessons(dir = DEFAULT_DIR) {
       title: meta.title ?? titleFrom(body) ?? slug,
       summary: meta.summary ?? "",
       back: meta.back ?? "",
+      text: lessonBodyText(body),
       body,
       raw,
       html: marked.parse(body),
