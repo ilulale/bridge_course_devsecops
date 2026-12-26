@@ -102,6 +102,7 @@ bun add lodash@4.18.1
 - The command changes the dependency entry to `4.18.1` and rewrites the lockfile entry with the new version and integrity hash.
 - Rerunning `trivy fs` with the same flags reports no high or critical findings and exits with code `0`.
 - A dependency with no direct vulnerable code path still needs the upgrade. Upgrading to the fixed version removes the advisory from the scan and from every image built from the commit.
+- The open test [pull request #6](https://github.com/ilulale/bridge_course_devsecops/pull/6), "Add vulnerable minimist dependency for Trivy gate", adds `minimist` 1.2.5 to `package.json` and `bun.lock`. Both the dependency scan and the image scan in the `build` job fail on the finding.
 
 ## Scanning the built image
 
@@ -129,7 +130,7 @@ echo $?
 - With lodash 4.17.20 in the lockfile, the image scan reports the same CVE-2021-23337 finding under the application dependency section and exits with code `1`.
 - The image scan also reports any high or critical findings in the Alpine packages of `oven/bun:1-alpine`.
 - After the lodash upgrade and rebuild, the dependency finding disappears from the image report.
-- A base image finding with a fixed version requires rebuilding on an updated `oven/bun:1-alpine` digest or moving to a newer base image tag.
+- A base image finding with a fixed version is cleared by running `apk upgrade --no-cache` in the `Dockerfile` before the image is built, or by moving to a newer base image tag that already includes the patch.
 
 ## Trivy in the CI workflow
 
