@@ -222,6 +222,7 @@ test("links to the neighbouring lessons", async () => {
   expect(sixteenth).toContain('href="/lessons/secret-scanning-with-gitleaks"');
   expect(sixteenth).toContain('class="lesson-nav-item next"');
   expect(sixteenth).toContain('href="/lessons/supply-chain-and-container-scanning"');
+  expect(sixteenth).toContain('href="/cases/semgrep-workflow"');
   expect(sixteenth).toContain("semgrep scan --config p/javascript --config p/default --error");
 });
 
@@ -334,6 +335,26 @@ test("serves the Gitleaks workflow case linked from lesson 15", async () => {
   expect(excerpt).toBeTruthy();
   const workflow = await Bun.file(".github/workflows/ci.yml").text();
   expect(workflow).toContain(excerpt);
+});
+
+test("serves the Semgrep workflow case linked from lesson 16", async () => {
+  const res = await fetch(`${base}/cases/semgrep-workflow`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  const text = html.replace(/<[^>]+>/g, "");
+  expect(text).toContain("semgrep/semgrep:1.190.0");
+  expect(text).toContain("SEMGREP_SEND_METRICS");
+  expect(text).toContain("semgrep-sarif");
+  expect(text).toContain("Pull request comment job");
+  expect(html).toContain('class="back" href="/lessons/static-analysis-with-semgrep"');
+
+  const raw = await (await fetch(`${base}/cases/semgrep-workflow/raw`)).text();
+  const excerpt = raw.match(/```yaml\n([\s\S]*?)```/)?.[1]?.trimEnd();
+  expect(excerpt).toBeTruthy();
+  const workflow = await Bun.file(".github/workflows/ci.yml").text();
+  expect(workflow).toContain(excerpt);
+  expect(workflow).toContain("semgrep-comment:");
+  expect(workflow).toContain("Comment Semgrep findings on pull request");
 });
 
 test("serves the GitHub Actions workflow validator and API", async () => {
