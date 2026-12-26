@@ -92,50 +92,10 @@ await db.query("SELECT * FROM lessons WHERE slug = ?", [slug]);
 
 ## Semgrep in the CI workflow
 
-- The `semgrep` job is added to `.github/workflows/ci.yml` beside the existing `test`, `gitleaks`, and `build` jobs.
-- The workflow already runs on `pull_request` to `main` and on `push` to `main`, so the job reports a check on every pull request and scans the default branch after merge.
-- The top-level `permissions` block grants `contents: read`. The job needs that permission for checkout and no write permission for a community edition scan.
-- The job has no `needs` dependency, so it runs in parallel with the other jobs.
-- The job uses the pinned `semgrep/semgrep:1.190.0` container image and runs `semgrep scan --config p/javascript --config p/default --error --sarif --sarif-output=semgrep.sarif src public`.
-
-```yaml
-  semgrep:
-    name: semgrep
-    runs-on: ubuntu-latest
-    container:
-      image: semgrep/semgrep:1.190.0
-    env:
-      SEMGREP_SEND_METRICS: "off"
-    steps:
-      - uses: actions/checkout@v6
-      - name: Scan source with Semgrep
-        run: semgrep scan --config p/javascript --config p/default --error --sarif --sarif-output=semgrep.sarif src public
-      - name: Upload Semgrep SARIF artifact
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: semgrep-sarif
-          path: semgrep.sarif
-          if-no-files-found: warn
-          retention-days: 7
-```
-
-- The excerpt shows the complete `semgrep` job from `.github/workflows/ci.yml`.
-- `container.image` starts the job inside the official Semgrep image at version `1.190.0` with the `semgrep` command on the path.
-- `SEMGREP_SEND_METRICS` set to `off` disables metrics upload for the registry rulesets.
-- `actions/checkout@v6` clones the pull request commit into the container working directory.
-- `--config p/javascript` loads the JavaScript and TypeScript ruleset.
-- `--config p/default` loads the broader community ruleset that includes the `eval` detection rule.
-- The targets `src` and `public` limit the scan to the application JavaScript source.
-- `--error` makes `semgrep scan` finish with exit code 1 when any finding is reported.
-- Without `--error`, `semgrep scan` finishes with exit code 0 when the scan completes even if it reports findings.
-- `--sarif` selects SARIF output and `--sarif-output=semgrep.sarif` writes the report to that file in the container workspace.
-- A non-zero exit fails the step, fails the job, and reports a failed `semgrep` check on the commit.
-- The `Upload Semgrep SARIF artifact` step runs with `if: always()`, so the report is uploaded even when the scan fails.
-- The artifact is named `semgrep-sarif` and remains available for seven days.
-- A scan error such as an invalid config also exits non-zero and fails the job.
-- Semgrep findings appear in the `Scan source with Semgrep` step log of the failed job and in the uploaded `semgrep.sarif` file.
-- The [first CI workflow](/lessons/first-ci-workflow) lesson covers the existing workflow structure that the job joins.
+- The `semgrep` job runs in `.github/workflows/ci.yml` beside `test`, `gitleaks`, and `build`.
+- The workflow runs on `pull_request` to `main` and on `push` to `main`, so the job reports a check on pull requests and scans the default branch after merge.
+- The job needs no `needs` key and starts in parallel with the other jobs.
+- The [Semgrep job in the CI workflow](/cases/semgrep-workflow) page walks through the complete job excerpt from `.github/workflows/ci.yml`, including the pinned container image, rulesets, targets, SARIF output, and artifact upload.
 
 ## Required status check
 
