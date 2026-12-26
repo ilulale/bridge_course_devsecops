@@ -81,9 +81,10 @@ The repository pipeline currently runs lint, tests, an image build with smoke te
 - Semgrep evaluates source code patterns that indicate injection, unsafe deserialization, weak cryptography, and similar flaws.
 - Trivy scans dependency metadata before an image exists and scans the built image after `docker build`.
 - The current CI workflow builds the image in the `build` job after `needs: test`. An image scan runs after that build step and before the image is uploaded or released.
-- A dependency scan can run in its own job alongside the test matrix because it reads the lockfile from the checkout.
+- A dependency scan can run in a `security` matrix leg alongside the test matrix because it reads the lockfile from the checkout.
 - Gitleaks belongs early in the pull request workflow because a committed secret needs removal and rotation before more commits build on it.
-- Semgrep reads source files and can run in parallel with lint or tests.
+- Semgrep reads source files and can run as another leg of the same `security` matrix in parallel with lint or tests.
+- The `security` matrix keeps one job definition for all three source scanners and preserves each check name through `name: ${{ matrix.check }}`.
 - Adding a job only reports a new status check. The check blocks merges after it is listed as required in branch protection for `main`.
 - SARIF is a structured results format that security tools can upload to GitHub code scanning. Alerts appear in the repository Security tab, and a gate still needs a failing check or a matching branch protection rule to block a merge.
 
@@ -91,7 +92,7 @@ The repository pipeline currently runs lint, tests, an image build with smoke te
 
 - A developer creates a branch from `main` and adds a configuration file that contains a GitHub token.
 - The branch is pushed and a pull request targets `main`.
-- The pull request run executes the security job for secret scanning and the existing `test` job.
+- The pull request run executes the `gitleaks` leg of the `security` matrix and the existing `test` job.
 - Gitleaks finds the token in the added diff and exits non-zero.
 - The secret-scan job fails and its check reports a failure on the pull request.
 - Branch protection requires that check, so the merge button stays blocked even when a reviewer approves.

@@ -70,7 +70,7 @@ The excerpt below shows the fields code scanning uses from a Semgrep result. The
 - When a scan of the default branch no longer reports a finding, code scanning closes the matching alert automatically.
 - The Security tab does not block merges by itself. The scan step still exits non-zero on policy findings, and the job check blocks the merge when branch protection requires it.
 - Code scanning is available on public repositories. Private repositories need a GitHub Code Security or GitHub Advanced Security license before SARIF uploads create alerts.
-- Uploading SARIF needs the `security-events: write` permission. The `semgrep`, `dependency-scan`, and `build` jobs in `.github/workflows/ci.yml` request it.
+- Uploading SARIF needs the `security-events: write` permission. The `security` matrix job and the `build` job in `.github/workflows/ci.yml` request it.
 - The `test/sarif-alert` branch adds an eval finding and exercises the code scanning upload on its pull request. The pull request shows the Semgrep annotation on the changed source and an open alert in the Security tab under the `semgrep` analysis.
 
 ## Permissions for SARIF uploads
@@ -87,7 +87,8 @@ The excerpt below shows the fields code scanning uses from a Semgrep result. The
 ## SARIF uploads in the CI workflow
 
 - The [SARIF uploads in the CI workflow](/cases/sarif-alerts) page walks through the upload steps and complete job excerpts from `.github/workflows/ci.yml`.
-- The `semgrep`, `dependency-scan`, and `build` jobs each run `github/codeql-action/upload-sarif@v4` after their scan step.
+- The `security` matrix job runs the Semgrep and Trivy `fs` scans, and one shared `Upload SARIF to code scanning` step uploads each leg through `matrix.sarif` and `matrix.category`.
+- The `build` job runs `github/codeql-action/upload-sarif@v4` after the image scan.
 - The uploads use the categories `semgrep`, `trivy-dependencies`, and `trivy-image`, which label the three analyses in the Security tab.
 - The Semgrep scan writes `semgrep.sarif` with `--sarif --sarif-output=semgrep.sarif`. The dependency scan writes `trivy-fs.sarif` and the image scan writes `trivy-image.sarif` with `--format sarif`.
 - The scan exit codes remain the gate. Semgrep keeps `--error`, and both Trivy scans keep `--exit-code 1`.
@@ -95,10 +96,11 @@ The excerpt below shows the fields code scanning uses from a Semgrep result. The
 - The `sarif_file` input is the path relative to the workspace, and the `category` input labels the uploaded analysis.
 - A clean scan writes a SARIF file with an empty `results` array. The upload still runs and confirms that no alerts remain for that analysis.
 - If the scan step fails before writing a report file, such as on an invalid configuration or missing checkout, the upload step also fails because the file does not exist.
-- The `semgrep` job scans source with Semgrep rules, the `dependency-scan` job reads manifests and lockfiles from its checkout, and the image scan runs in `build` after `docker build`. Each job produces a separate SARIF report from a different artifact.
-- The `dependency-scan` job runs beside `test` without a `needs` key. The image scan runs in `build` before image export, so a critical vulnerability fails `build` and stops `release` and `deploy`.
+- The `semgrep` leg scans source with Semgrep rules, the `dependency-scan` leg reads manifests and lockfiles from its checkout, and the image scan runs in `build` after `docker build`. Each leg produces a separate SARIF report from a different artifact.
+- The `security` matrix runs beside `test` without a `needs` key. The image scan runs in `build` before image export, so a critical vulnerability fails `build` and stops `release` and `deploy`.
+- The `release` job declares `needs: [build, security]`, so a failing Semgrep or dependency scan leg also stops the image from being pushed or deployed.
 - Trivy 0.50 and later enable secret scanning for `trivy fs` by default. `--scanners vuln` limits the dependency scan to vulnerable packages, leaving credential detection to Gitleaks. The image scan uses `--ignore-unfixed` to skip advisories with no fixed version.
-- Each scan job also uploads its SARIF file as a workflow artifact with `actions/upload-artifact@v6`. The artifacts remain in all three jobs alongside the code scanning uploads.
+- The Semgrep and Trivy `fs` legs upload their SARIF files through one shared `Upload SARIF artifact` step with `actions/upload-artifact@v6`. The image scan uploads its report in `build`. The artifacts remain alongside the code scanning uploads.
 
 ## Alert categories and duplicates
 

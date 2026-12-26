@@ -134,20 +134,27 @@ echo $?
 
 ## Trivy in the CI workflow
 
-- The [Trivy in the CI workflow](/cases/trivy-workflow) page walks through the complete `dependency-scan` job and the Trivy image scan steps from `.github/workflows/ci.yml`.
-- The dependency scan joins `.github/workflows/ci.yml` as a `dependency-scan` job after `semgrep-comment` and before `build`.
-- The job needs no `needs` key because it reads the lockfile from its own checkout and does not wait for tests or a build.
-- The job uses the top-level `contents: read` permission for checkout.
-- The dependency scan writes `trivy-fs.sarif` and uploads it as the `trivy-fs-sarif` artifact.
+- The [Trivy in the CI workflow](/cases/trivy-workflow) page walks through the dependency scan matrix leg and the Trivy image scan steps from `.github/workflows/ci.yml`.
+- The dependency scan is a leg of the `security` matrix job with `scan: trivy-fs` and `check: dependency-scan`.
+- The matrix job needs no `needs` key because it reads the lockfile from its own checkout and does not wait for tests or a build.
+- The matrix uses `fail-fast: false`, so a failed dependency scan leg does not cancel the Gitleaks or Semgrep legs.
+- The dependency scan leg uses the job-level `contents: read` permission for checkout and `security-events: write` for the SARIF upload.
+- The dependency scan writes `trivy-fs.sarif` and uploads it as the `trivy-fs-sarif` artifact through the shared upload step.
+- The dependency scan restores `~/.cache/trivy` from `actions/cache@v6` and mounts it into the Trivy container at `/root/.cache/trivy`.
+- The cache key uses the runner OS and the UTC date, and the restore prefix falls back to an earlier day.
 - The image scan is a step in the existing `build` job directly after `docker build` and before the smoke tests and artifact export.
+- The image scan restores the same Trivy database cache and mounts it into the image scan container.
 - The image scan writes `trivy-image.sarif` and uploads it as the `trivy-image-sarif` artifact.
 - Both SARIF uploads use `if: always()` so findings remain available when a scan fails.
-- The `trivy-comment` job runs on pull requests after `dependency-scan` and `build` with `needs: [dependency-scan, build]`.
+- The `trivy-comment` job runs on pull requests after the `security` matrix and `build` with `needs: [security, build]`.
 - The comment job posts one sticky pull request comment with both dependency and image findings, grouped by scan and sorted by severity.
 - Each finding in the comment includes severity, package and installed version, file and line, vulnerability link, description, and fixed version.
 - A clean scan removes the old comment, and a repeated push updates the existing comment instead of adding another one.
-- A failure in either scan fails its job and reports a failed check. The `dependency-scan` check can be added to the required checks for `main` in branch protection, and `build` is already a required check in the repository.
-- Because `release` and `deploy` run only on a push to `main` and depend on `build`, a pull request runs both scans, and a failing `build` check stops the merge. On `main`, a failing image scan stops the build job before the image reaches GHCR or Render.
+- A failure in either scan fails its leg or job and reports a failed check. The `dependency-scan` check can be added to the required checks for `main` in branch protection, and `build` is already a required check in the repository.
+- The `release` job declares `needs: [build, security]`, so a failing `dependency-scan`, `semgrep`, or `gitleaks` leg stops the image from reaching GHCR or Render.
+- A pull request runs both scans, and a failing `build` or `dependency-scan` check stops the merge.
+- On `main`, a failing image scan stops the build job before the image reaches GHCR or Render.
+- The [security scan matrix](/cases/security-scan-matrix) page documents the matrix structure, conditional steps, and Trivy database caching in detail.
 
 ## Interpreting and clearing findings
 

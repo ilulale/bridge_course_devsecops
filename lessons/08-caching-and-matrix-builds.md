@@ -74,6 +74,36 @@ order: 8
 
 - The [matrix builds in the CI workflow](/cases/matrix-builds) page walks through the matrix job and downstream build dependency from `.github/workflows/ci.yml`.
 
+## Security scans in one matrix
+
+- Gitleaks, Semgrep, and Trivy `fs` each scan a fresh checkout and need no build output.
+- A single `security` job can expand into one leg per scanner instead of repeating three job definitions.
+- The matrix uses `include` to declare each leg as a complete set of values, including the scanner name, check name, checkout depth, and SARIF metadata.
+- Step conditions read `matrix.scan` so only the matching scanner step runs in each leg.
+- A single job name expression, `name: ${{ matrix.check }}`, controls the check name for each leg.
+- Keeping the check names unchanged preserves existing branch protection requirements while the job structure changes.
+- Each leg gets its own runner, workspace, and cache scope.
+- `fail-fast: false` lets every scanner finish after one leg fails.
+- A matrix job cannot change `container` per leg. A scanner that needs a container image runs it through `docker run` inside its step.
+- Job-level permissions apply to every leg. A shared matrix uses the union of permissions needed by its scanners, so each leg receives scopes used by another leg.
+- The [security scan matrix](/cases/security-scan-matrix) page walks through the complete matrix job, permissions, checkouts, conditional steps, and shared SARIF uploads from `.github/workflows/ci.yml`.
+
+## Trivy database caching
+
+- Trivy downloads a vulnerability database before it scans dependencies or images.
+- The dependency scan and the image scan use the same database.
+- A cache entry for the database removes the repeated download from the critical path of both scans.
+- The database lives in `/root/.cache/trivy` inside the Trivy container.
+- Mounting `$HOME/.cache/trivy` from the runner into `/root/.cache/trivy` places the database on the runner filesystem where `actions/cache` can store it.
+- A UTC date in the cache key creates one entry per day and avoids creating a new entry for every workflow run.
+- The date step writes `YYYYMMDD` to the step output consumed by the key expression.
+- A prefix restore key starting with `trivy-db-<os>-` restores the most recent database from an earlier day.
+- Trivy checks the age of the restored database and updates it when it is stale.
+- Cache entries are immutable. A new day writes a new exact key instead of overwriting the previous day.
+- The cache is an optimization. The scan runs with the cached database, an older database, or an empty cache.
+- A failed scan does not save a new cache entry. The next successful run saves one when the exact key is missing.
+- The [Trivy in the CI workflow](/cases/trivy-workflow) page shows the cache steps and mounts inside both scan jobs.
+
 ## Why matrix builds are needed
 
 - One workflow definition tests the supported runtime range.
@@ -231,3 +261,9 @@ jobs:
 - Push a new commit without lockfile changes and confirm each leg restores its cache.
 - Change `bun.lock` on a branch and confirm the exact cache key misses.
 - Confirm a failing leg skips downstream jobs that declare `needs: test`.
+- Confirm the `security` matrix expands into `gitleaks`, `semgrep`, and `dependency-scan` legs.
+- Confirm the `security` legs run in parallel with the `test` matrix.
+- Confirm each `security` leg runs only its own scanner step.
+- Open the `dependency-scan` leg and confirm `Set cache date` and `Restore Trivy vulnerability database cache` ran.
+- Confirm the first Trivy scan saves a cache entry and a later scan restores it.
+- Confirm `release` waits for both the `build` job and the `security` matrix.

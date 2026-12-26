@@ -6,7 +6,7 @@ back: /lessons/cicd-concepts
 
 # CI workflow job by job
 
-The workflow runs on every pull request to `main` and every push to `main`. It contains three jobs. The `test` job expands into two matrix jobs, one for each Bun version.
+The workflow runs on every pull request to `main` and every push to `main`. This walkthrough covers the `test`, `build`, and `release` jobs. The `test` job expands into two matrix jobs, one for each Bun version. The `security` matrix and the image scan are covered in later cases.
 
 ```yaml
 name: ci
@@ -100,7 +100,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, security]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -207,7 +207,7 @@ The `build` job declares `needs: test`. It waits for both matrix legs and starts
 
 ## release job
 
-The `release` job runs only when a commit is pushed to `main`. It declares `needs: build` and requests `contents: write` and `packages: write`.
+The `release` job runs only when a commit is pushed to `main`. It declares `needs: [build, security]` and requests `contents: write` and `packages: write`.
 
 | Step | Action or command | Effect |
 |---|---|---|

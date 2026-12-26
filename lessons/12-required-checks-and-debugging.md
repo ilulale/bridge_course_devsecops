@@ -10,7 +10,8 @@ order: 12
 - A status check is a result reported to GitHub for a commit.
 - Workflow jobs report status checks when they start, run, finish, fail, or get skipped.
 - The check name comes from the job `name` field when present, otherwise from the job key under `jobs`.
-- This repository reports checks named `test (1.4.0)`, `test (1.4.5)`, `gitleaks`, and `build` on each pull request.
+- This repository reports checks named `test (1.4.0)`, `test (1.4.5)`, `gitleaks`, `semgrep`, `dependency-scan`, and `build` on each pull request.
+- The `gitleaks`, `semgrep`, and `dependency-scan` checks come from one `security` matrix job whose legs use `name: ${{ matrix.check }}`.
 - A required status check is a branch protection setting that names checks which must pass before a pull request merges.
 - Required checks keep a failing change out of `main` even when a reviewer approves the pull request.
 - A required check that is failed, pending, or never reported blocks the merge button.
@@ -25,9 +26,10 @@ order: 12
 - A job with a failed dependency is skipped, and the workflow run fails.
 - A job with a skipped dependency is also skipped.
 - The `test` job runs one job per matrix entry and both legs run in parallel.
+- The `security` job expands into `gitleaks`, `semgrep`, and `dependency-scan` legs that run in parallel with the test matrix.
 - The `build` job has `needs: test`, so it runs only after both test legs succeed.
-- With `fail-fast: false`, one failing test leg does not cancel the other leg, so both failure logs stay available.
-- The `release` job has `needs: build` and runs only on a push to `main`.
+- With `fail-fast: false`, one failing test leg does not cancel the other leg, so both failure logs stay available. The security matrix uses the same setting for its legs.
+- The `release` job has `needs: [build, security]` and runs only on a push to `main`.
 - The `deploy` job has `needs: release` and runs only after the release job succeeds.
 - `needs` controls order and outcome only. Files from an earlier job are not present automatically in a later job, which is why the image and test reports move through artifacts.
 
@@ -125,7 +127,7 @@ git push
 - Set the branch name pattern to `main`.
 - Enable Require a pull request before merging.
 - Enable Require status checks to pass before merging.
-- Select `test (1.4.0)`, `test (1.4.5)`, `gitleaks`, and `build` from the check list.
+- Select `test (1.4.0)`, `test (1.4.5)`, `gitleaks`, `semgrep`, `dependency-scan`, and `build` from the check list.
 - The check names appear after the workflow has run at least once on the repository.
 - Save the rule.
 - Confirm a pull request with a failing test shows the merge button blocked.
@@ -134,8 +136,9 @@ git push
 
 ## Verifying the workflow graph
 
-- Open the pull request Actions run and confirm `test (1.4.0)`, `test (1.4.5)`, and `gitleaks` run in parallel.
+- Open the pull request Actions run and confirm `test (1.4.0)`, `test (1.4.5)`, `gitleaks`, `semgrep`, and `dependency-scan` run in parallel.
 - Confirm `build` waits for both test legs and starts only after both succeed.
+- Confirm `release` waits for both `build` and the `security` matrix on a push to `main`.
 - Confirm a failed test leg skips `build` and blocks the merge.
 - Confirm a green run reaches `build` on a pull request and does not run `release` or `deploy`.
 - Confirm `release` runs only on a push to `main`.

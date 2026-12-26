@@ -36,19 +36,22 @@ order: 15
 - History scanning reads each commit diff, so a value added and later removed remains detectable in the commit that added it.
 - On a pull request, the Gitleaks GitHub Action scans the commits in the pull request range. It does not scan the entire repository history on every pull request.
 
-## Gitleaks job in the CI workflow
+## Gitleaks leg in the CI workflow
 
-- The `gitleaks` job runs in `.github/workflows/ci.yml` beside the `test` and `build` jobs.
-- The job has no `needs` key, so it starts in parallel with the test matrix and does not wait for lint, tests, or the image build.
+- The `gitleaks` scan is a leg of the `security` matrix job in `.github/workflows/ci.yml`.
+- The `security` matrix expands into three legs: `gitleaks`, `semgrep`, and `dependency-scan`.
+- The matrix job has no `needs` key, so the scanner legs start in parallel with the test matrix and do not wait for lint, tests, or the image build.
 - The workflow triggers on `pull_request` to `main` and on `push` to `main`.
-- The job checks out full history, requests `pull-requests: write` for review comments, and runs `gitleaks/gitleaks-action@v3`.
-- The action exits non-zero when Gitleaks reports a leak, so the job fails and reports a failed `gitleaks` check.
-- The [Gitleaks job in the CI workflow](/cases/gitleaks-workflow) page walks through the job definition, permissions, full-history checkout, and action step from `.github/workflows/ci.yml`.
+- The `gitleaks` leg checks out full history through `fetch_depth: 0`, runs `gitleaks/gitleaks-action@v3`, and posts review comments with `pull-requests: write`.
+- The action exits non-zero when Gitleaks reports a leak, so the leg fails and reports a failed `gitleaks` check.
+- `fail-fast: false` lets the Semgrep and dependency scan legs finish after the Gitleaks leg fails.
+- The [Gitleaks workflow case](/cases/gitleaks-workflow) page walks through the matrix entry, permissions, full-history checkout, and action step from `.github/workflows/ci.yml`.
+- The [security scan matrix](/cases/security-scan-matrix) page documents the complete shared matrix job and its cache steps.
 
 ## Required status check
 
-- The `gitleaks` job reports a status check named `gitleaks` on each pull request commit.
-- Branch protection on `main` adds `gitleaks` to the required status checks beside `test (1.4.0)`, `test (1.4.5)`, and `build`.
+- The `gitleaks` leg reports a status check named `gitleaks` on each pull request commit because the matrix entry sets `check: gitleaks` and the job uses `name: ${{ matrix.check }}`.
+- Branch protection on `main` adds `gitleaks` to the required status checks beside `test (1.4.0)`, `test (1.4.5)`, `semgrep`, `dependency-scan`, and `build`.
 - The check appears in the branch protection list after the workflow runs once with the job present.
 - A failed `gitleaks` check blocks the merge button even when the other checks pass and a reviewer approves.
 - A pending or missing `gitleaks` check also blocks the merge.
