@@ -1,6 +1,6 @@
 ---
 title: "Day 2 homework: Render deployment and approval gate"
-order: 12
+order: 13
 ---
 
 # Day 2 homework: Render deployment and approval gate

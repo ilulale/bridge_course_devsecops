@@ -189,12 +189,19 @@ test("links to the neighbouring lessons", async () => {
   expect(eleventh).toContain('class="lesson-nav-item previous"');
   expect(eleventh).toContain('href="/lessons/token-auth-and-automated-docker-builds"');
   expect(eleventh).toContain('class="lesson-nav-item next"');
-  expect(eleventh).toContain('href="/lessons/day-two-homework"');
+  expect(eleventh).toContain('href="/lessons/required-checks-and-debugging"');
 
-  const twelfth = await (await fetch(`${base}/lessons/day-two-homework`)).text();
+  const twelfth = await (await fetch(`${base}/lessons/required-checks-and-debugging`)).text();
   expect(twelfth).toContain('class="lesson-nav-item previous"');
   expect(twelfth).toContain('href="/lessons/secrets-and-environments"');
-  expect(twelfth).not.toContain('class="lesson-nav-item next"');
+  expect(twelfth).toContain('class="lesson-nav-item next"');
+  expect(twelfth).toContain('href="/lessons/day-two-homework"');
+  expect(twelfth).toContain("Required status checks");
+
+  const thirteenth = await (await fetch(`${base}/lessons/day-two-homework`)).text();
+  expect(thirteenth).toContain('class="lesson-nav-item previous"');
+  expect(thirteenth).toContain('href="/lessons/required-checks-and-debugging"');
+  expect(thirteenth).not.toContain('class="lesson-nav-item next"');
 });
 
 test("serves case studies and links them from lesson 2", async () => {

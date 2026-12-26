@@ -19,7 +19,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
 <header><a href="/">DevSecOps Course</a></header>
 <main>
 <h1>Lessons</h1>
-<% const days = new Map(); lessons.forEach((lesson, index) => { const day = lesson.order <= 5 ? 1 : lesson.order <= 12 ? 2 : 3; if (!days.has(day)) days.set(day, []); days.get(day).push({ lesson, index }); }); %>
+<% const days = new Map(); lessons.forEach((lesson, index) => { const day = lesson.order <= 5 ? 1 : lesson.order <= 13 ? 2 : 3; if (!days.has(day)) days.set(day, []); days.get(day).push({ lesson, index }); }); %>
 <% for (const [day, items] of days) { %>
 <section class="day-group" aria-labelledby="day-<%= day %>">
   <h2 class="day-label" id="day-<%= day %>">Day <%= day %></h2>
