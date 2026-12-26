@@ -71,7 +71,7 @@ The excerpt below shows the fields code scanning uses from a Semgrep result. The
 - The Security tab does not block merges by itself. The scan step still exits non-zero on policy findings, and the job check blocks the merge when branch protection requires it.
 - Code scanning is available on public repositories. Private repositories need a GitHub Code Security or GitHub Advanced Security license before SARIF uploads create alerts.
 - Uploading SARIF needs the `security-events: write` permission. The `semgrep`, `dependency-scan`, and `build` jobs in `.github/workflows/ci.yml` request it.
-- The `test/sarif-alert` branch adds an eval finding and exercises the code scanning upload on its pull request. The pull request shows the Semgrep annotation on the changed source and an open alert in the Security tab under the `semgrep` analysis.
+- The `test/sarif-alert` branch adds an eval finding and exercises the code scanning upload on its pull request. The pull request shows the Semgrep annotation in Checks and Files changed. The alert appears under Security and quality, Code scanning when the alert filter includes `pr:10` or `branch:test/sarif-alert`.
 
 ## Permissions for SARIF uploads
 
@@ -115,6 +115,9 @@ The excerpt below shows the fields code scanning uses from a Semgrep result. The
 
 - Open the repository Security tab and select Code scanning alerts in the sidebar.
 - The alert list can be filtered by branch, tool, rule, severity, state, and assignee.
+- The code scanning alerts page filters to the default branch by default. An alert uploaded from a pull request branch appears only when the alert filter includes that branch or pull request, such as `branch:test/sarif-alert` or `pr:10`.
+- A pull request check page shows the annotations introduced by the pull request. The "View all branch alerts" link applies the pull request filter to the code scanning alerts page.
+- The [Semgrep OSS check run on pull request #10](https://github.com/ilulale/bridge_course_devsecops/pull/10/checks?check_run_id=160536166836) shows the annotations uploaded from the Semgrep SARIF report.
 - Selecting an alert shows the rule description, severity, the matched location with surrounding code, the full message, the workflow run that produced it, and the history of occurrences.
 - Severity comes from the rule metadata. GitHub maps the SARIF level and any `security-severity` property on the rule to an alert severity. Trivy derives its severity from the advisory and CVSS score.
 - Alert states are open, dismissed, and closed. An alert closes automatically when the default branch scan stops reporting the finding.
