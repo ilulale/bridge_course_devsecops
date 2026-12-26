@@ -25,7 +25,7 @@ COPY public ./public
 USER bun
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
-HEALTHCHECK CMD wget -qO- http://127.0.0.1:3000/health || exit 1
+HEALTHCHECK CMD wget -qO- "http://127.0.0.1:${PORT:-3000}/health" || exit 1
 CMD ["bun", "src/server.js"]
 ```
 
@@ -57,7 +57,7 @@ CMD ["bun", "src/server.js"]
 | 15 | `USER bun` | Switches the process user to the non-root `bun` account shipped with the image. User id is 1000. |
 | 16 | `ENV NODE_ENV=production PORT=3000` | Sets environment variables in the image. Production mode caches the lesson index. Port 3000 is the listen port. |
 | 17 | `EXPOSE 3000` | Documents the listening port. `docker run -p 3000:3000` publishes it. |
-| 18 | `HEALTHCHECK CMD wget -qO- http://127.0.0.1:3000/health \|\| exit 1` | Runs the health command inside the container. Exit 0 marks the container healthy. A non-zero exit marks it unhealthy. The default interval is 30 seconds. |
+| 18 | `HEALTHCHECK CMD wget -qO- "http://127.0.0.1:${PORT:-3000}/health" \|\| exit 1` | Runs the health command inside the container. The URL uses the `PORT` environment variable and falls back to 3000. Exit 0 marks the container healthy. A non-zero exit marks it unhealthy. The default interval is 30 seconds. |
 | 19 | `CMD ["bun", "src/server.js"]` | Sets the default command in exec form. Bun runs as PID 1 and receives signals directly. |
 
 ## Build context
