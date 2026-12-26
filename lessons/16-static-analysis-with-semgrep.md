@@ -95,7 +95,7 @@ await db.query("SELECT * FROM lessons WHERE slug = ?", [slug]);
 - The `semgrep` job runs in `.github/workflows/ci.yml` beside `test`, `gitleaks`, and `build`.
 - The workflow runs on `pull_request` to `main` and on `push` to `main`, so the job reports a check on pull requests and scans the default branch after merge.
 - The job needs no `needs` key and starts in parallel with the other jobs.
-- The [Semgrep job in the CI workflow](/cases/semgrep-workflow) page walks through the complete job excerpt from `.github/workflows/ci.yml`, including the pinned container image, rulesets, targets, SARIF output, and artifact upload.
+- The [Semgrep job in the CI workflow](/cases/semgrep-workflow) page walks through the complete job excerpt from `.github/workflows/ci.yml`, including the pinned container image, rulesets, targets, SARIF output, artifact upload, and the pull request comment job.
 
 ## Required status check
 
@@ -130,6 +130,7 @@ docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src semgrep/semgr
 
 ## Planted vulnerability on a branch
 
+- [Pull request #4](https://github.com/ilulale/bridge_course_devsecops/pull/4) is a reference run from the `test/semgrep-trigger` branch. It shows the failed `semgrep` check for a planted `eval` route. The pull request must not be merged.
 - The repository has no database connection, so a planted `eval` in an Express handler gives a reliable finding with the JavaScript ruleset.
 - Start from an updated `main` branch and create a feature branch.
 
