@@ -137,3 +137,10 @@ back: /lessons/sarif-and-code-scanning
 - The `Upload Trivy image SARIF` step reads `trivy-image.sarif` and sends it to code scanning under the category `trivy-image`.
 - The three upload categories remain `semgrep`, `trivy-dependencies`, and `trivy-image`, which label the three analyses in the Security tab.
 - `--exit-code 1` fails `build` on a fixed high or critical finding. The upload steps with `if: always()` still run and keep the report available.
+
+## Viewing pull request alerts
+
+- The code scanning alerts page filters to the default branch by default, so an alert uploaded on a pull request branch does not appear in the initial list.
+- Change the alert filter to `pr:<number>` or `branch:<branch>` to show the pull request alerts.
+- The pull request Checks page shows the annotations introduced by the pull request.
+- The `View all branch alerts` link on the pull request Checks page opens the code scanning alerts page with the pull request filter applied.
