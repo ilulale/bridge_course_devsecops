@@ -10,7 +10,7 @@ order: 12
 - A status check is a result reported to GitHub for a commit.
 - Workflow jobs report status checks when they start, run, finish, fail, or get skipped.
 - The check name comes from the job `name` field when present, otherwise from the job key under `jobs`.
-- This repository reports checks named `test (1.4.0)`, `test (1.4.5)`, and `build` on each pull request.
+- This repository reports checks named `test (1.4.0)`, `test (1.4.5)`, `gitleaks`, and `build` on each pull request.
 - A required status check is a branch protection setting that names checks which must pass before a pull request merges.
 - Required checks keep a failing change out of `main` even when a reviewer approves the pull request.
 - A required check that is failed, pending, or never reported blocks the merge button.
@@ -125,16 +125,16 @@ git push
 - Set the branch name pattern to `main`.
 - Enable Require a pull request before merging.
 - Enable Require status checks to pass before merging.
-- Select `test (1.4.0)`, `test (1.4.5)`, and `build` from the check list.
+- Select `test (1.4.0)`, `test (1.4.5)`, `gitleaks`, and `build` from the check list.
 - The check names appear after the workflow has run at least once on the repository.
 - Save the rule.
 - Confirm a pull request with a failing test shows the merge button blocked.
-- Confirm the merge becomes available after a successful test and build run.
+- Confirm the merge becomes available after a successful test, Gitleaks, and build run.
 - Keep `release` and `deploy` out of the required pull request checks because those jobs do not run on pull requests.
 
 ## Verifying the workflow graph
 
-- Open the pull request Actions run and confirm `test (1.4.0)` and `test (1.4.5)` run in parallel.
+- Open the pull request Actions run and confirm `test (1.4.0)`, `test (1.4.5)`, and `gitleaks` run in parallel.
 - Confirm `build` waits for both test legs and starts only after both succeed.
 - Confirm a failed test leg skips `build` and blocks the merge.
 - Confirm a green run reaches `build` on a pull request and does not run `release` or `deploy`.

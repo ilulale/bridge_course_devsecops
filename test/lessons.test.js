@@ -215,7 +215,7 @@ test("links to the neighbouring lessons", async () => {
   expect(fifteenth).toContain('href="/lessons/shift-left-security"');
   expect(fifteenth).toContain('class="lesson-nav-item next"');
   expect(fifteenth).toContain('href="/lessons/static-analysis-with-semgrep"');
-  expect(fifteenth).toContain("gitleaks/gitleaks-action@v3");
+  expect(fifteenth).toContain('href="/cases/gitleaks-workflow"');
 
   const sixteenth = await (await fetch(`${base}/lessons/static-analysis-with-semgrep`)).text();
   expect(sixteenth).toContain('class="lesson-nav-item previous"');
@@ -316,6 +316,23 @@ test("serves the token login and image push case linked from lesson 10", async (
   expect(text).toContain("docker login");
   expect(text).toContain("docker push");
   expect(html).toContain('class="back" href="/lessons/token-auth-and-automated-docker-builds"');
+});
+
+test("serves the Gitleaks workflow case linked from lesson 15", async () => {
+  const res = await fetch(`${base}/cases/gitleaks-workflow`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  const text = html.replace(/<[^>]+>/g, "");
+  expect(text).toContain("gitleaks/gitleaks-action@v3");
+  expect(text).toContain("fetch-depth: 0");
+  expect(text).toContain("pull-requests: write");
+  expect(html).toContain('class="back" href="/lessons/secret-scanning-with-gitleaks"');
+
+  const raw = await (await fetch(`${base}/cases/gitleaks-workflow/raw`)).text();
+  const excerpt = raw.match(/```yaml\n([\s\S]*?)```/)?.[1]?.trimEnd();
+  expect(excerpt).toBeTruthy();
+  const workflow = await Bun.file(".github/workflows/ci.yml").text();
+  expect(workflow).toContain(excerpt);
 });
 
 test("serves the GitHub Actions workflow validator and API", async () => {

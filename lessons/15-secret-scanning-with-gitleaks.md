@@ -40,42 +40,10 @@ order: 15
 
 - The `gitleaks` job runs in `.github/workflows/ci.yml` beside the `test` and `build` jobs.
 - The job has no `needs` key, so it starts in parallel with the test matrix and does not wait for lint, tests, or the image build.
-- The workflow triggers on `pull_request` to `main` and on `push` to `main`, so the job reports on every pull request and scans pushes after merge.
-- The top-level `permissions` block grants `contents: read`. The job adds `pull-requests: write` because the action posts review comments on pull requests with `GITHUB_TOKEN`.
-- `actions/checkout@v6` checks out the repository with `fetch-depth: 0`.
-- The default checkout is a shallow clone with only the latest commit. Gitleaks needs the commit range around the pull request base and head, so the full history must be present.
-- `gitleaks/gitleaks-action@v3` is the current major version of the action. Version 3.0.0 moves the runtime from Node 20 to Node 24 and keeps the same inputs and environment variables.
-- The action installs its own Gitleaks binary, runs it with redaction enabled, writes a SARIF report, writes a job summary, uploads the report as the `gitleaks-results.sarif` artifact, and comments on pull requests.
-- `GITHUB_TOKEN` passes the workflow token into the action. The action uses it to list pull request commits and post review comments. A pull request scan exits with an error when the variable is missing.
-- `GITLEAKS_LICENSE` is required for repositories owned by an organization account. Personal accounts do not need a license key. An organization obtains a free key from gitleaks.io and stores it as the `GITLEAKS_LICENSE` secret.
-
-```yaml
-  gitleaks:
-    name: gitleaks
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
-```
-
-- The job key `gitleaks` and the `name: gitleaks` value keep the reported check name stable.
-- Job-level `permissions` replace the top-level permission set for this job, so `contents: read` is repeated.
-- `pull-requests: write` allows the action to create review comments. The action also reads pull request commits through the GitHub API.
-- `fetch-depth: 0` fetches all commits, branches, and tags so the action can resolve the pull request commit range.
-- The action fails the step when Gitleaks reports leaks. The job fails and reports a failed `gitleaks` check on the commit.
-- On a pull request, the action scans the commit range from the first pull request commit through the last one. On a push to `main`, it scans the pushed commits.
-- A value matching a rule, including a value deleted later in the same pull request, causes the check to fail.
-- The action redacts secret values in logs and reports. The finding still names the rule, file, line, commit, author, entropy, and fingerprint.
-- When `secrets.GITLEAKS_LICENSE` is unset, the environment variable is empty. Personal accounts ignore the empty value. Organization accounts fail with a missing-license error.
+- The workflow triggers on `pull_request` to `main` and on `push` to `main`.
+- The job checks out full history, requests `pull-requests: write` for review comments, and runs `gitleaks/gitleaks-action@v3`.
+- The action exits non-zero when Gitleaks reports a leak, so the job fails and reports a failed `gitleaks` check.
+- The [Gitleaks job in the CI workflow](/cases/gitleaks-workflow) page walks through the job definition, permissions, full-history checkout, and action step from `.github/workflows/ci.yml`.
 
 ## Required status check
 
