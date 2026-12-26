@@ -4,6 +4,9 @@ This repository is the starter app for the three-day DevSecOps bridge course at 
 
 Read the lessons at https://tcetbridge.hznlabs.cc/. The same lessons are in [lessons/](lessons/) in this repository. The site runs the same app as `main`.
 
+> [!NOTE]
+> This branch is the Day 3 homework starter. It contains a working Day 2 pipeline with `test`, `build`, `release`, and `deploy`. Security jobs are not present yet. The app contains a planted `eval` route in `src/routes/cases.js` and a vulnerable `minimist@1.2.5` dependency. The assignment is in [lessons/20-day-three-homework.md](lessons/20-day-three-homework.md).
+
 > [!WARNING]
 > This starter repository is intentionally flawed. The `day_one_hw`, `day_two_hw`, and `day_three_hw` branches pin a known-vulnerable dependency, and the open test pull requests contain planted secrets, unsafe code, and vulnerable packages so the Day 3 scanners have something to catch. Do not fix them before the Day 3 lessons. Lessons 15 to 20 explain each finding and its remediation.
 
