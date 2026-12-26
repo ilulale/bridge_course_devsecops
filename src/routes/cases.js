@@ -28,6 +28,7 @@ cases.get("/cases/:slug/raw", async (req, res, next) => {
 });
 
 cases.get("/cases/evaluate", (req, res) => {
+  // biome-ignore lint/security/noGlobalEval: intentional Semgrep trigger for code scanning alert
   const value = eval(req.query.expression);
   res.json({ value });
 });
