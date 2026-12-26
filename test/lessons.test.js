@@ -357,6 +357,29 @@ test("serves the Semgrep workflow case linked from lesson 16", async () => {
   expect(workflow).toContain("Comment Semgrep findings on pull request");
 });
 
+test("serves the Trivy workflow case linked from lesson 17", async () => {
+  const lesson = await (await fetch(`${base}/lessons/supply-chain-and-container-scanning`)).text();
+  expect(lesson).toContain('href="/cases/trivy-workflow"');
+
+  const res = await fetch(`${base}/cases/trivy-workflow`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  expect(html).toContain('class="back" href="/lessons/supply-chain-and-container-scanning"');
+
+  const workflow = await Bun.file(".github/workflows/ci.yml").text();
+  expect(workflow).toContain("dependency-scan:");
+  expect(workflow).toContain("Scan image with Trivy");
+
+  const raw = await (await fetch(`${base}/cases/trivy-workflow/raw`)).text();
+  const excerpts = [...raw.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) =>
+    match[1].trimEnd(),
+  );
+  expect(excerpts.length).toBeGreaterThan(0);
+  for (const excerpt of excerpts) {
+    expect(workflow).toContain(excerpt);
+  }
+});
+
 test("serves the GitHub Actions workflow validator and API", async () => {
   const lesson = await (await fetch(`${base}/lessons/workflow-syntax-and-triggers`)).text();
   expect(lesson).toContain('href="/validators/github-actions"');

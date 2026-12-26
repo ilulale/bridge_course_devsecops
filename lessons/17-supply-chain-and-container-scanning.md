@@ -132,79 +132,13 @@ echo $?
 
 ## Trivy in the CI workflow
 
-- The dependency scan joins `.github/workflows/ci.yml` as a `dependency-scan` job beside `test` and `gitleaks`.
+- The [Trivy in the CI workflow](/cases/trivy-workflow) page walks through the complete `dependency-scan` job and the Trivy image scan step from `.github/workflows/ci.yml`.
+- The dependency scan joins `.github/workflows/ci.yml` as a `dependency-scan` job after `semgrep-comment` and before `build`.
 - The job needs no `needs` key because it reads the lockfile from its own checkout and does not wait for tests or a build.
 - The job uses the top-level `contents: read` permission for checkout.
 - The image scan is a step in the existing `build` job directly after `docker build` and before the smoke tests and artifact export.
 - A failure in either scan fails its job and reports a failed check. The `dependency-scan` check can be added to the required checks for `main` in branch protection, and `build` is already a required check in the repository.
 - Because `release` and `deploy` run only on a push to `main` and depend on `build`, a pull request runs both scans, and a failing `build` check stops the merge. On `main`, a failing image scan stops the build job before the image reaches GHCR or Render.
-
-```yaml
-jobs:
-  dependency-scan:
-    name: dependency-scan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Scan dependencies with Trivy
-        run: >-
-          docker run --rm
-          -v "$PWD:/repo"
-          aquasec/trivy:latest fs
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --exit-code 1
-          /repo
-
-  build:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Download test reports
-        uses: actions/download-artifact@v7
-        with:
-          pattern: test-report-*
-          path: test-reports
-          merge-multiple: true
-      - name: Verify test reports
-        run: |
-          test -s test-reports/junit-1.4.0.xml
-          test -s test-reports/junit-1.4.5.xml
-          ls -lh test-reports
-      - name: Build image
-        run: docker build -t lesson-server:ci .
-      - name: Scan image with Trivy
-        run: >-
-          docker run --rm
-          -v /var/run/docker.sock:/var/run/docker.sock
-          aquasec/trivy:latest image
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --ignore-unfixed
-          --exit-code 1
-          lesson-server:ci
-      - name: Start container and smoke test
-        run: |
-          docker run -d --name lesson-server -p 127.0.0.1:3000:3000 lesson-server:ci
-          for attempt in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:3000/health > /dev/null 2>&1 && break
-            sleep 1
-          done
-          curl -fsS http://127.0.0.1:3000/health
-          curl -fsS http://127.0.0.1:3000/lessons/containers-and-images > /dev/null
-      - name: Verify container user
-        run: test "$(docker run --rm lesson-server:ci id -u)" = "1000"
-      - name: Stop container
-        if: always()
-        run: docker rm -f lesson-server
-```
-
-- The scan step sits before the smoke tests, so a vulnerable image fails fast without spending time starting the container.
-- `actions/checkout@v5` matches the checkout version already used by `build`.
-- The `aquasec/trivy:latest` tag tracks the current Trivy release. Pinning a specific version tag makes the vulnerability database and CLI behavior reproducible between runs.
-- Docker socket access is available on GitHub-hosted Ubuntu runners, so the Trivy container can query the image built in the previous step.
-- The existing `test`, `gitleaks`, `release`, and `deploy` jobs stay unchanged.
 
 ## Interpreting and clearing findings
 

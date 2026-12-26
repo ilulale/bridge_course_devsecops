@@ -229,6 +229,21 @@ jobs:
             lines.push("", "Open the failed `semgrep` check for the scan log and SARIF artifact.");
             await save(lines.join("\n"));
 
+  dependency-scan:
+    name: dependency-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scan dependencies with Trivy
+        run: >-
+          docker run --rm
+          -v "$PWD:/repo"
+          aquasec/trivy:latest fs
+          --scanners vuln
+          --severity HIGH,CRITICAL
+          --exit-code 1
+          /repo
+
   build:
     needs: test
     runs-on: ubuntu-latest
@@ -247,6 +262,16 @@ jobs:
           ls -lh test-reports
       - name: Build image
         run: docker build -t lesson-server:ci .
+      - name: Scan image with Trivy
+        run: >-
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:latest image
+          --scanners vuln
+          --severity HIGH,CRITICAL
+          --ignore-unfixed
+          --exit-code 1
+          lesson-server:ci
       - name: Start container and smoke test
         run: |
           docker run -d --name lesson-server -p 127.0.0.1:3000:3000 lesson-server:ci
