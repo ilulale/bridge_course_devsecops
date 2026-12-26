@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { getLessons } from "../lessons.js";
+import { searchLessons } from "../search.js";
 
 export const lessons = Router();
 
@@ -13,6 +14,16 @@ async function list(_req, res, next) {
 
 lessons.get("/", list);
 lessons.get("/lessons", list);
+
+lessons.get("/search", async (req, res, next) => {
+  try {
+    const query = typeof req.query.q === "string" ? req.query.q : "";
+    const results = searchLessons(await getLessons(), query);
+    res.json({ query: query.trim(), count: results.length, results });
+  } catch (err) {
+    next(err);
+  }
+});
 
 lessons.get("/lessons/:slug/raw", async (req, res, next) => {
   try {

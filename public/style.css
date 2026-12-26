@@ -214,6 +214,23 @@ header a {
   text-decoration: none;
 }
 header a:hover { color: var(--primary); }
+header .search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  color: var(--on-background);
+  background: var(--surface-container-high);
+  cursor: pointer;
+  transition: color 120ms ease-out, border-color 120ms ease-out;
+}
+header .search-toggle:hover { color: var(--primary); border-color: var(--primary); }
+header .search-toggle svg { width: 20px; height: 20px; }
 header .back {
   display: inline-flex;
   align-items: center;
@@ -368,6 +385,61 @@ header .back:focus-visible {
   line-height: 24px;
 }
 
+main.is-searching .day-group { display: none; }
+.search-panel { margin-bottom: 28px; }
+.search-panel[hidden] { display: none; }
+.search-label {
+  display: block;
+  margin-bottom: 8px;
+  font-family: "Spline Sans Mono", ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--outline);
+}
+.search-input {
+  width: 100%;
+  padding: 12px 16px;
+  font: inherit;
+  line-height: 1.4;
+  color: var(--on-background);
+  background: var(--surface-container-lowest);
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  transition: border-color 120ms ease-out;
+}
+.search-input::placeholder { color: var(--outline); opacity: 1; }
+.search-input:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--outline-variant)); }
+.search-input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-color: var(--primary);
+}
+.search-status {
+  margin: 8px 0 0;
+  font-family: "Spline Sans Mono", ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+}
+.search-status:empty { display: none; }
+.search-results mark {
+  background: color-mix(in srgb, var(--primary-container) 38%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.search-empty {
+  margin: 0;
+  padding: 24px;
+  border: 1px dashed var(--outline-variant);
+  border-radius: 12px;
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+}
+
 #progress {
   position: fixed;
   inset: auto 0 0 0;
@@ -454,6 +526,7 @@ header .back:focus-visible {
 .motion main > h1 {
   opacity: 0;
 }
+.motion .lessons.search-list li { opacity: 1; }
 .lesson-nav {
   display: flex;
   align-items: center;
