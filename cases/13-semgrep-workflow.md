@@ -6,82 +6,67 @@ back: /lessons/static-analysis-with-semgrep
 
 # Semgrep in the CI workflow
 
-## Job excerpt
+## Matrix entry
 
 ```yaml
-  semgrep:
-    name: semgrep
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-    container:
-      image: semgrep/semgrep:1.190.0
-    env:
-      SEMGREP_SEND_METRICS: "off"
-    steps:
-      - uses: actions/checkout@v6
-      - name: Scan source with Semgrep
-        run: semgrep scan --config p/javascript --config p/default --error --sarif --sarif-output=semgrep.sarif src public
-      - name: Upload Semgrep SARIF artifact
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: semgrep-sarif
-          path: semgrep.sarif
-          if-no-files-found: warn
-          retention-days: 7
-      - name: Upload Semgrep SARIF
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: semgrep.sarif
-          category: semgrep
+          - scan: semgrep
+            check: semgrep
+            fetch_depth: 1
+            sarif: semgrep.sarif
+            artifact: semgrep-sarif
+            category: semgrep
 ```
 
-- The excerpt is the complete `semgrep` job from `.github/workflows/ci.yml`.
-- The job has no `needs` key, so it does not wait for the `test` matrix, `gitleaks`, or `build`.
-- The workflow triggers on `pull_request` to `main` and on `push` to `main`.
-
-## Container and options
-
-- `container.image` runs every step inside `semgrep/semgrep:1.190.0`, which pins the Semgrep CLI version and provides the `semgrep` command on the path.
-- The job-level `permissions` block replaces the top-level block with `contents: read` for checkout in the container and `security-events: write` for the code scanning upload.
-- `SEMGREP_SEND_METRICS` set to `off` disables usage metrics upload for the registry rulesets.
-- `actions/checkout@v6` places the pull request or branch commit in the container working directory.
+- This entry is from the `security` matrix in `.github/workflows/ci.yml`.
+- `check: semgrep` keeps the check name `semgrep` after the move into the shared matrix.
+- `fetch-depth: 1` checks out only the commit under test because Semgrep reads files, not history.
+- `sarif`, `artifact`, and `category` feed the shared upload steps at the end of the `security` job.
+- The matrix sets `fail-fast: false`, so a Semgrep finding does not cancel the Gitleaks or Trivy leg.
 
 ## Scan step
 
-- `semgrep scan` runs the rules selected by the two `--config` flags.
+```yaml
+      - name: Scan source with Semgrep
+        if: matrix.scan == 'semgrep'
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          docker run --rm \
+            -e SEMGREP_SEND_METRICS=off \
+            -v "$PWD:/src" \
+            -w /src \
+            semgrep/semgrep:1.190.0 \
+            semgrep scan --config p/javascript --config p/default --error --sarif --sarif-output=semgrep.sarif src public
+```
+
+- This excerpt is the complete Semgrep step from the `security` job.
+- `if: matrix.scan == 'semgrep'` limits the step to the Semgrep leg.
+- The step runs Semgrep through `docker run` because a matrix job cannot change its job-level `container` image per leg.
+- `semgrep/semgrep:1.190.0` pins the Semgrep CLI version and provides the `semgrep` command inside the container.
+- `-v "$PWD:/src"` and `-w /src` mount the checkout and set the working directory inside the container.
+- `SEMGREP_SEND_METRICS` set to `off` disables usage metrics upload in both the job environment and the container.
 - `--config p/javascript` loads the JavaScript and TypeScript ruleset.
 - `--config p/default` loads the broader community ruleset that includes the `eval` detection rule.
 - The targets `src` and `public` limit the scan to the application JavaScript source.
 - `--error` makes `semgrep scan` finish with exit code 1 when any finding is reported.
 - Without `--error`, `semgrep scan` finishes with exit code 0 when the scan completes even if it reports findings.
-- `--sarif` selects SARIF output and `--sarif-output=semgrep.sarif` writes the report in the container workspace.
-- A non-zero exit fails the step, fails the job, and reports a failed `semgrep` check on the commit.
-- A scan error such as an invalid configuration also exits non-zero and fails the job.
+- `--sarif` selects SARIF output and `--sarif-output=semgrep.sarif` writes the report in the mounted checkout.
+- A non-zero exit fails the step, fails the `semgrep` leg, and reports a failed `semgrep` check on the commit.
 
-## Artifact upload
+## Artifact and code scanning upload
 
-- `actions/upload-artifact@v6` uploads `semgrep.sarif` under the artifact name `semgrep-sarif`.
-- The upload step runs with `if: always()`, so the SARIF report is kept even when the scan step fails.
-- The artifact path equals the `--sarif-output` file written by the scan step.
+- The shared `Upload SARIF artifact` step uploads `semgrep.sarif` under the name `semgrep-sarif` for the Semgrep leg.
+- The step runs with `if: always() && matrix.scan != 'gitleaks'`, so the report is kept even when the scan step fails and Gitleaks skips it.
+- The shared `Upload SARIF to code scanning` step uploads the report under the category `semgrep`.
 - `if-no-files-found: warn` keeps the upload step from masking the original scan failure when no report was written.
 - `retention-days: 7` matches the other report and image artifacts in the workflow.
-
-## Code scanning upload
-
-- `github/codeql-action/upload-sarif@v4` uploads `semgrep.sarif` to GitHub code scanning with the category `semgrep`.
-- The upload step runs after the artifact step with `if: always()`, so the SARIF report uploads even when the scan step failed.
-- The condition `always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)` skips pull requests from forks and runs on same-repository pull requests and pushes to `main`.
-- The `semgrep-sarif` artifact upload remains in place as a fallback when the code scanning upload is skipped or fails.
-- Code scanning alerts from the job appear under Security -> Code scanning alerts for same-repository pull requests and `main`.
+- The [security scan matrix](/cases/security-scan-matrix) page walks through the complete `security` job and the shared upload steps.
 
 ## Pull request comment job
 
-- The `semgrep-comment` job runs after `semgrep` with `needs: semgrep`.
-- `if: always() && github.event_name == 'pull_request'` runs the comment job even when the scan failed and skips it on pushes.
+- The `semgrep-comment` job runs after the `security` matrix with `needs: security`.
+- `if: always() && github.event_name == 'pull_request'` runs the comment job even when the Semgrep leg failed and skips it on pushes.
+- Because `needs` names the matrix job, the comment job waits for all three scanner legs, including Gitleaks and Trivy.
 - `actions/download-artifact@v7` downloads the `semgrep-sarif` artifact to `semgrep-report`.
 - `actions/github-script@v9` reads `semgrep-report/semgrep.sarif` and builds one comment with severity, file and line, rule link, message, and code snippet.
 - The comment starts with the hidden marker `<!-- semgrep-report -->`.
@@ -93,10 +78,9 @@ back: /lessons/static-analysis-with-semgrep
 
 ## Required check and verification
 
-- The job key `semgrep` and `name: semgrep` produce the check name `semgrep`.
+- The matrix entry sets `check: semgrep` and the job uses `name: ${{ matrix.check }}`, which produces the check name `semgrep`.
 - Branch protection on `main` can require the `semgrep` check before a pull request merges.
-- The check appears in the branch protection list after the workflow runs once with the job present.
 - A failing `semgrep` check blocks the merge button even when other checks pass.
-- Open a pull request and confirm the Actions graph shows `semgrep` beside `test (1.4.0)`, `test (1.4.5)`, `gitleaks`, and `build` with no dependency edge.
-- Open the `semgrep` job and confirm `Scan source with Semgrep` ran after checkout.
-- A planted `eval` on a test branch fails the job. Read the failed step log and the `semgrep-sarif` artifact and confirm the finding names the rule, file, and line.
+- Open a pull request and confirm the Actions graph shows `semgrep` as a leg of the `security` matrix beside `gitleaks` and `dependency-scan`.
+- Open the `semgrep` leg and confirm `Scan source with Semgrep` ran after checkout.
+- A planted `eval` on a test branch fails the leg. Read the failed step log and the `semgrep-sarif` artifact and confirm the finding names the rule, file, and line.

@@ -273,6 +273,7 @@ test("serves cache and matrix example pages linked from lesson 8", async () => {
   const lesson = await (await fetch(`${base}/lessons/caching-and-matrix-builds`)).text();
   expect(lesson).toContain('href="/cases/bun-install-cache"');
   expect(lesson).toContain('href="/cases/matrix-builds"');
+  expect(lesson).toContain('href="/cases/security-scan-matrix"');
 
   const cacheRes = await fetch(`${base}/cases/bun-install-cache`);
   expect(cacheRes.status).toBe(200);
@@ -289,6 +290,26 @@ test("serves cache and matrix example pages linked from lesson 8", async () => {
   expect(matrixText).toContain("test (1.4.0)");
   expect(matrixText).toContain("fail-fast: false");
   expect(matrixHtml).toContain('class="back" href="/lessons/caching-and-matrix-builds"');
+
+  const securityRes = await fetch(`${base}/cases/security-scan-matrix`);
+  expect(securityRes.status).toBe(200);
+  const securityHtml = await securityRes.text();
+  const securityText = securityHtml.replace(/<[^>]+>/g, "");
+  expect(securityText).toContain("trivy-db-");
+  expect(securityText).toContain("dependency-scan");
+  expect(securityHtml).toContain('class="back" href="/lessons/caching-and-matrix-builds"');
+
+  const workflow = await Bun.file(".github/workflows/ci.yml").text();
+  expect(workflow).toContain("  security:");
+  expect(workflow).toContain("check: dependency-scan");
+  const raw = await (await fetch(`${base}/cases/security-scan-matrix/raw`)).text();
+  const excerpts = [...raw.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) =>
+    match[1].trimEnd(),
+  );
+  expect(excerpts.length).toBeGreaterThan(0);
+  for (const excerpt of excerpts) {
+    expect(workflow).toContain(excerpt);
+  }
 });
 
 test("serves the build artifacts case linked from lesson 9", async () => {
@@ -326,15 +347,19 @@ test("serves the Gitleaks workflow case linked from lesson 15", async () => {
   const html = await res.text();
   const text = html.replace(/<[^>]+>/g, "");
   expect(text).toContain("gitleaks/gitleaks-action@v3");
-  expect(text).toContain("fetch-depth: 0");
+  expect(text).toContain("fetch_depth: 0");
   expect(text).toContain("pull-requests: write");
   expect(html).toContain('class="back" href="/lessons/secret-scanning-with-gitleaks"');
 
   const raw = await (await fetch(`${base}/cases/gitleaks-workflow/raw`)).text();
-  const excerpt = raw.match(/```yaml\n([\s\S]*?)```/)?.[1]?.trimEnd();
-  expect(excerpt).toBeTruthy();
+  const excerpts = [...raw.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) =>
+    match[1].trimEnd(),
+  );
+  expect(excerpts.length).toBeGreaterThan(0);
   const workflow = await Bun.file(".github/workflows/ci.yml").text();
-  expect(workflow).toContain(excerpt);
+  for (const excerpt of excerpts) {
+    expect(workflow).toContain(excerpt);
+  }
 });
 
 test("serves the Semgrep workflow case linked from lesson 16", async () => {
@@ -349,10 +374,14 @@ test("serves the Semgrep workflow case linked from lesson 16", async () => {
   expect(html).toContain('class="back" href="/lessons/static-analysis-with-semgrep"');
 
   const raw = await (await fetch(`${base}/cases/semgrep-workflow/raw`)).text();
-  const excerpt = raw.match(/```yaml\n([\s\S]*?)```/)?.[1]?.trimEnd();
-  expect(excerpt).toBeTruthy();
+  const excerpts = [...raw.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) =>
+    match[1].trimEnd(),
+  );
+  expect(excerpts.length).toBeGreaterThan(0);
   const workflow = await Bun.file(".github/workflows/ci.yml").text();
-  expect(workflow).toContain(excerpt);
+  for (const excerpt of excerpts) {
+    expect(workflow).toContain(excerpt);
+  }
   expect(workflow).toContain("semgrep-comment:");
   expect(workflow).toContain("Comment Semgrep findings on pull request");
 });
@@ -367,12 +396,13 @@ test("serves the Trivy workflow case linked from lesson 17", async () => {
   expect(html).toContain('class="back" href="/lessons/supply-chain-and-container-scanning"');
 
   const workflow = await Bun.file(".github/workflows/ci.yml").text();
-  expect(workflow).toContain("dependency-scan:");
+  expect(workflow).toContain("check: dependency-scan");
   expect(workflow).toContain("Scan image with Trivy");
   expect(workflow).toContain("trivy-fs-sarif");
   expect(workflow).toContain("trivy-image-sarif");
   expect(workflow).toContain("trivy-comment:");
   expect(workflow).toContain("Comment Trivy findings on pull request");
+  expect(workflow).toContain("Restore Trivy vulnerability database cache");
 
   const raw = await (await fetch(`${base}/cases/trivy-workflow/raw`)).text();
   const excerpts = [...raw.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) =>

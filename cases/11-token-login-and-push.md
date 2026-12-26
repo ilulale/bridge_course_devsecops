@@ -18,7 +18,7 @@ back: /lessons/token-auth-and-automated-docker-builds
 ```yaml
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, security]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -28,7 +28,7 @@ back: /lessons/token-auth-and-automated-docker-builds
 
 - The `if` condition requires both a push event and the `main` branch.
 - A pull request event or a push to another branch skips the job.
-- `needs: build` makes the job wait for the build job to succeed.
+- `needs: [build, security]` makes the job wait for the build job and every security matrix leg to succeed.
 - `permissions` applies only to this job and overrides the top-level `contents: read`.
 - `contents: write` lets the job create a release.
 - `packages: write` lets the job push to GitHub Container Registry.

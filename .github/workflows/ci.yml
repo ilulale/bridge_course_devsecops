@@ -46,54 +46,97 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  gitleaks:
-    name: gitleaks
+  security:
+    name: ${{ matrix.check }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: write
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scan: gitleaks
+            check: gitleaks
+            fetch_depth: 0
+          - scan: semgrep
+            check: semgrep
+            fetch_depth: 1
+            sarif: semgrep.sarif
+            artifact: semgrep-sarif
+            category: semgrep
+          - scan: trivy-fs
+            check: dependency-scan
+            fetch_depth: 1
+            sarif: trivy-fs.sarif
+            artifact: trivy-fs-sarif
+            category: trivy-dependencies
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ matrix.fetch_depth }}
       - name: Run Gitleaks
+        if: matrix.scan == 'gitleaks'
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
-
-  semgrep:
-    name: semgrep
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-    container:
-      image: semgrep/semgrep:1.190.0
-    env:
-      SEMGREP_SEND_METRICS: "off"
-    steps:
-      - uses: actions/checkout@v6
       - name: Scan source with Semgrep
-        run: semgrep scan --config p/javascript --config p/default --error --sarif --sarif-output=semgrep.sarif src public
-      - name: Upload Semgrep SARIF artifact
-        if: always()
+        if: matrix.scan == 'semgrep'
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: |
+          docker run --rm \
+            -e SEMGREP_SEND_METRICS=off \
+            -v "$PWD:/src" \
+            -w /src \
+            semgrep/semgrep:1.190.0 \
+            semgrep scan --config p/javascript --config p/default --error --sarif --sarif-output=semgrep.sarif src public
+      - name: Set cache date
+        if: matrix.scan == 'trivy-fs'
+        id: cache-date
+        run: echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - name: Restore Trivy vulnerability database cache
+        if: matrix.scan == 'trivy-fs'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ runner.os }}-${{ steps.cache-date.outputs.date }}
+          restore-keys: |
+            trivy-db-${{ runner.os }}-
+      - name: Scan dependencies with Trivy
+        if: matrix.scan == 'trivy-fs'
+        run: |
+          mkdir -p "$HOME/.cache/trivy"
+          docker run --rm \
+            -v "$PWD:/repo" \
+            -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+            aquasec/trivy:latest fs \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --format sarif \
+            --output /repo/trivy-fs.sarif \
+            --exit-code 1 \
+            /repo
+      - name: Upload SARIF artifact
+        if: always() && matrix.scan != 'gitleaks'
         uses: actions/upload-artifact@v6
         with:
-          name: semgrep-sarif
-          path: semgrep.sarif
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.sarif }}
           if-no-files-found: warn
           retention-days: 7
-      - name: Upload Semgrep SARIF
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      - name: Upload SARIF to code scanning
+        if: always() && matrix.scan != 'gitleaks' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: semgrep.sarif
-          category: semgrep
+          sarif_file: ${{ matrix.sarif }}
+          category: ${{ matrix.category }}
 
   semgrep-comment:
     if: always() && github.event_name == 'pull_request'
-    needs: semgrep
+    needs: security
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -238,40 +281,6 @@ jobs:
             lines.push("", "Open the failed `semgrep` check for the scan log and SARIF artifact.");
             await save(lines.join("\n"));
 
-  dependency-scan:
-    name: dependency-scan
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
-    steps:
-      - uses: actions/checkout@v5
-      - name: Scan dependencies with Trivy
-        run: >-
-          docker run --rm
-          -v "$PWD:/repo"
-          aquasec/trivy:latest fs
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --format sarif
-          --output /repo/trivy-fs.sarif
-          --exit-code 1
-          /repo
-      - name: Upload dependency SARIF artifact
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: trivy-fs-sarif
-          path: trivy-fs.sarif
-          if-no-files-found: warn
-          retention-days: 7
-      - name: Upload Trivy dependency SARIF
-        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: trivy-fs.sarif
-          category: trivy-dependencies
-
   build:
     needs: test
     runs-on: ubuntu-latest
@@ -280,6 +289,16 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v5
+      - name: Set cache date
+        id: cache-date
+        run: echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - name: Restore Trivy vulnerability database cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ runner.os }}-${{ steps.cache-date.outputs.date }}
+          restore-keys: |
+            trivy-db-${{ runner.os }}-
       - name: Download test reports
         uses: actions/download-artifact@v7
         with:
@@ -294,18 +313,20 @@ jobs:
       - name: Build image
         run: docker build -t lesson-server:ci .
       - name: Scan image with Trivy
-        run: >-
-          docker run --rm
-          -v /var/run/docker.sock:/var/run/docker.sock
-          -v "$PWD:/repo"
-          aquasec/trivy:latest image
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --ignore-unfixed
-          --format sarif
-          --output /repo/trivy-image.sarif
-          --exit-code 1
-          lesson-server:ci
+        run: |
+          mkdir -p "$HOME/.cache/trivy"
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/repo" \
+            -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+            aquasec/trivy:latest image \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --format sarif \
+            --output /repo/trivy-image.sarif \
+            --exit-code 1 \
+            lesson-server:ci
       - name: Upload image SARIF artifact
         if: always()
         uses: actions/upload-artifact@v6
@@ -345,7 +366,7 @@ jobs:
 
   trivy-comment:
     if: always() && github.event_name == 'pull_request'
-    needs: [dependency-scan, build]
+    needs: [security, build]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -575,7 +596,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, security]
     runs-on: ubuntu-latest
     permissions:
       contents: write

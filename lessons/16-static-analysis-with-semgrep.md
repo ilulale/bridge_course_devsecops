@@ -92,18 +92,21 @@ await db.query("SELECT * FROM lessons WHERE slug = ?", [slug]);
 
 ## Semgrep in the CI workflow
 
-- The `semgrep` job runs in `.github/workflows/ci.yml` beside `test`, `gitleaks`, and `build`.
-- The workflow runs on `pull_request` to `main` and on `push` to `main`, so the job reports a check on pull requests and scans the default branch after merge.
-- The job needs no `needs` key and starts in parallel with the other jobs.
-- The [Semgrep job in the CI workflow](/cases/semgrep-workflow) page walks through the complete job excerpt from `.github/workflows/ci.yml`, including the pinned container image, rulesets, targets, SARIF output, artifact upload, and the pull request comment job.
+- The `semgrep` scan is a leg of the `security` matrix job in `.github/workflows/ci.yml`.
+- The workflow runs on `pull_request` to `main` and on `push` to `main`, so the leg reports a check on pull requests and scans the default branch after merge.
+- The matrix job needs no `needs` key, so the scanner legs start in parallel with the test matrix.
+- The `semgrep` leg checks out the commit and runs `semgrep/semgrep:1.190.0` through `docker run` because a matrix job cannot set a different job-level `container` per leg.
+- The step runs only when `matrix.scan == 'semgrep'`.
+- The [Semgrep workflow case](/cases/semgrep-workflow) page walks through the matrix entry, pinned image, rulesets, targets, SARIF output, artifact upload, and the pull request comment job from `.github/workflows/ci.yml`.
+- The [security scan matrix](/cases/security-scan-matrix) page documents the complete shared matrix job and its cache steps.
 
 ## Required status check
 
-- The job reports a check named `semgrep` because the job `name` is `semgrep`.
+- The matrix entry sets `check: semgrep` and the job uses `name: ${{ matrix.check }}`, so the leg reports a check named `semgrep`.
 - Branch protection on `main` can require the `semgrep` check before a pull request merges.
 - The check appears in the branch protection list after the workflow runs once with the job present.
-- A failing `semgrep` check blocks the merge button even when other checks pass.
-- The job must keep running on `pull_request` for the check to report on pull request commits.
+- A failing `semgrep` leg blocks the merge button even when other checks pass.
+- The workflow must keep running on `pull_request` for the check to report on pull request commits.
 - Adding the check uses the same branch protection flow described in [required checks and debugging](/lessons/required-checks-and-debugging).
 
 ## Running Semgrep locally
@@ -243,8 +246,8 @@ const value = eval(CONSTANT_EXPRESSION);
 
 ## SARIF output
 
-- The `semgrep` job passes `--sarif --sarif-output=semgrep.sarif` to write findings in the SARIF format used by code scanning tools.
-- The `Upload Semgrep SARIF artifact` step uploads `semgrep.sarif` as the `semgrep-sarif` workflow artifact with `if: always()`, so a failed scan still leaves a report for triage.
+- The `semgrep` step passes `--sarif --sarif-output=semgrep.sarif` to write findings in the SARIF format used by code scanning tools.
+- The shared `Upload SARIF artifact` step uploads `semgrep.sarif` as the `semgrep-sarif` workflow artifact with `if: always() && matrix.scan != 'gitleaks'`, so a failed scan still leaves a report for triage.
 - The artifact is available for download from the workflow run page and needs no extra permission because it belongs to the workflow run.
-- Uploading SARIF to GitHub code scanning requires the `security-events: write` permission, which the `semgrep` job does not request.
+- Uploading SARIF to GitHub code scanning requires the `security-events: write` permission. The `security` matrix job requests it, and the shared upload step runs for the Semgrep and Trivy legs under `matrix.category`.
 - SARIF file handling and code scanning upload are covered in the later SARIF lesson.
