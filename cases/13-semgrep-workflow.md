@@ -12,6 +12,9 @@ back: /lessons/static-analysis-with-semgrep
   semgrep:
     name: semgrep
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     container:
       image: semgrep/semgrep:1.190.0
     env:
@@ -28,16 +31,22 @@ back: /lessons/static-analysis-with-semgrep
           path: semgrep.sarif
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload Semgrep SARIF
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
 ```
 
 - The excerpt is the complete `semgrep` job from `.github/workflows/ci.yml`.
-- The job has no `needs` key, so it starts in parallel with the `test` matrix, `gitleaks`, and `build`.
+- The job has no `needs` key, so it does not wait for the `test` matrix, `gitleaks`, or `build`.
 - The workflow triggers on `pull_request` to `main` and on `push` to `main`.
 
 ## Container and options
 
 - `container.image` runs every step inside `semgrep/semgrep:1.190.0`, which pins the Semgrep CLI version and provides the `semgrep` command on the path.
-- The top-level `permissions` block grants `contents: read`, which allows checkout in the container.
+- The job-level `permissions` block replaces the top-level block with `contents: read` for checkout in the container and `security-events: write` for the code scanning upload.
 - `SEMGREP_SEND_METRICS` set to `off` disables usage metrics upload for the registry rulesets.
 - `actions/checkout@v6` places the pull request or branch commit in the container working directory.
 
@@ -60,6 +69,14 @@ back: /lessons/static-analysis-with-semgrep
 - The artifact path equals the `--sarif-output` file written by the scan step.
 - `if-no-files-found: warn` keeps the upload step from masking the original scan failure when no report was written.
 - `retention-days: 7` matches the other report and image artifacts in the workflow.
+
+## Code scanning upload
+
+- `github/codeql-action/upload-sarif@v4` uploads `semgrep.sarif` to GitHub code scanning with the category `semgrep`.
+- The upload step runs after the artifact step with `if: always()`, so the SARIF report uploads even when the scan step failed.
+- The condition `always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)` skips pull requests from forks and runs on same-repository pull requests and pushes to `main`.
+- The `semgrep-sarif` artifact upload remains in place as a fallback when the code scanning upload is skipped or fails.
+- Code scanning alerts from the job appear under Security -> Code scanning alerts for same-repository pull requests and `main`.
 
 ## Pull request comment job
 

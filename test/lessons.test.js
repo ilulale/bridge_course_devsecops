@@ -384,6 +384,33 @@ test("serves the Trivy workflow case linked from lesson 17", async () => {
   }
 });
 
+test("serves the SARIF alerts case linked from lesson 18", async () => {
+  const lesson = await (await fetch(`${base}/lessons/sarif-and-code-scanning`)).text();
+  expect(lesson).toContain('href="/cases/sarif-alerts"');
+
+  const res = await fetch(`${base}/cases/sarif-alerts`);
+  expect(res.status).toBe(200);
+  const html = await res.text();
+  expect(html).toContain('class="back" href="/lessons/sarif-and-code-scanning"');
+  const text = html.replace(/<[^>]+>/g, "");
+  expect(text).toContain("github/codeql-action/upload-sarif");
+
+  const workflow = await Bun.file(".github/workflows/ci.yml").text();
+  expect(workflow).toContain("security-events: write");
+  expect(workflow).toContain("category: semgrep");
+  expect(workflow).toContain("category: trivy-dependencies");
+  expect(workflow).toContain("category: trivy-image");
+
+  const raw = await (await fetch(`${base}/cases/sarif-alerts/raw`)).text();
+  const excerpts = [...raw.matchAll(/```yaml\n([\s\S]*?)```/g)].map((match) =>
+    match[1].trimEnd(),
+  );
+  expect(excerpts.length).toBeGreaterThan(0);
+  for (const excerpt of excerpts) {
+    expect(workflow).toContain(excerpt);
+  }
+});
+
 test("serves the GitHub Actions workflow validator and API", async () => {
   const lesson = await (await fetch(`${base}/lessons/workflow-syntax-and-triggers`)).text();
   expect(lesson).toContain('href="/validators/github-actions"');

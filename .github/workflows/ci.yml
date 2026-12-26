@@ -65,6 +65,9 @@ jobs:
   semgrep:
     name: semgrep
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     container:
       image: semgrep/semgrep:1.190.0
     env:
@@ -81,6 +84,12 @@ jobs:
           path: semgrep.sarif
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload Semgrep SARIF
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
 
   semgrep-comment:
     if: always() && github.event_name == 'pull_request'
@@ -232,6 +241,9 @@ jobs:
   dependency-scan:
     name: dependency-scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v5
       - name: Scan dependencies with Trivy
@@ -253,10 +265,19 @@ jobs:
           path: trivy-fs.sarif
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload Trivy dependency SARIF
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-dependencies
 
   build:
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v5
       - name: Download test reports
@@ -293,6 +314,12 @@ jobs:
           path: trivy-image.sarif
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload Trivy image SARIF
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
       - name: Start container and smoke test
         run: |
           docker run -d --name lesson-server -p 127.0.0.1:3000:3000 lesson-server:ci
