@@ -19,11 +19,12 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentEl
 <header><a href="/">DevSecOps Course</a></header>
 <main>
 <h1>Lessons</h1>
-<% for (let start = 0; start < lessons.length; start += 6) { const day = start / 6 + 1; %>
+<% const days = new Map(); lessons.forEach((lesson, index) => { const day = lesson.order <= 5 ? 1 : lesson.order <= 12 ? 2 : 3; if (!days.has(day)) days.set(day, []); days.get(day).push({ lesson, index }); }); %>
+<% for (const [day, items] of days) { %>
 <section class="day-group" aria-labelledby="day-<%= day %>">
   <h2 class="day-label" id="day-<%= day %>">Day <%= day %></h2>
   <ol class="lessons">
-  <% lessons.slice(start, start + 6).forEach((lesson, offset) => { const index = start + offset; %>
+  <% items.forEach(({ lesson, index }) => { %>
     <li>
       <a href="/lessons/<%= lesson.slug %>">
         <span class="number" aria-hidden="true"><%= String(index + 1).padStart(2, "0") %></span>

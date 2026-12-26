@@ -188,7 +188,13 @@ test("links to the neighbouring lessons", async () => {
   const eleventh = await (await fetch(`${base}/lessons/secrets-and-environments`)).text();
   expect(eleventh).toContain('class="lesson-nav-item previous"');
   expect(eleventh).toContain('href="/lessons/token-auth-and-automated-docker-builds"');
-  expect(eleventh).not.toContain('class="lesson-nav-item next"');
+  expect(eleventh).toContain('class="lesson-nav-item next"');
+  expect(eleventh).toContain('href="/lessons/day-two-homework"');
+
+  const twelfth = await (await fetch(`${base}/lessons/day-two-homework`)).text();
+  expect(twelfth).toContain('class="lesson-nav-item previous"');
+  expect(twelfth).toContain('href="/lessons/secrets-and-environments"');
+  expect(twelfth).not.toContain('class="lesson-nav-item next"');
 });
 
 test("serves case studies and links them from lesson 2", async () => {
