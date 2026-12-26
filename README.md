@@ -2,6 +2,10 @@
 
 Lesson server for a three-day DevSecOps bridge course. The app serves course lessons as HTML and exists to be built, scanned, and shipped through a CI/CD pipeline.
 
+## Live instance
+
+The lesson site is available at https://tcetbridge.hznlabs.cc/.
+
 ## Status
 
 Early scaffold. Working today: lesson loading and rendering, the reader controls, case pages, the reference Dockerfile, the test suite, Biome linting, and the CI workflow with lint, tests, image build, registry push, and release artifact. Kubernetes manifests and the planted security labs are planned, not built yet.
