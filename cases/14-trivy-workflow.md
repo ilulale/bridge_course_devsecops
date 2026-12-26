@@ -12,6 +12,9 @@ back: /lessons/supply-chain-and-container-scanning
   dependency-scan:
     name: dependency-scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v5
       - name: Scan dependencies with Trivy
@@ -33,12 +36,18 @@ back: /lessons/supply-chain-and-container-scanning
           path: trivy-fs.sarif
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload Trivy dependency SARIF
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-dependencies
 ```
 
 - The excerpt is the complete `dependency-scan` job from `.github/workflows/ci.yml`.
 - The job sits after `semgrep-comment` and before `build` in the workflow file.
 - The job has no `needs` key. It starts independently and reads the lockfile from its own checkout without waiting for tests or the image build.
-- `actions/checkout@v5` places the commit under test in the workspace. The top-level `permissions` block grants `contents: read` for checkout.
+- `actions/checkout@v5` places the commit under test in the workspace. The job-level `permissions` block replaces the top-level block with `contents: read` for checkout and `security-events: write` for the code scanning upload.
 - The step runs `trivy fs` in the `aquasec/trivy:latest` container and mounts the workspace at `/repo` as the scan target.
 - `--scanners vuln` limits the scan to language and operating system package vulnerabilities found through manifests and lockfiles.
 - `--severity HIGH,CRITICAL` filters the report and the exit code gate to high and critical findings.
@@ -47,7 +56,12 @@ back: /lessons/supply-chain-and-container-scanning
 - `--exit-code 1` makes Trivy exit non-zero when any finding passes the severity filter, which fails the step and the job.
 - A failed job reports a failed `dependency-scan` check on the commit.
 - `actions/upload-artifact@v6` uploads the SARIF file as the `trivy-fs-sarif` artifact.
-- The upload step uses `if: always()` so the report is kept even when the scan fails.
+- The artifact upload step uses `if: always()` so the report is kept even when the scan fails.
+- `github/codeql-action/upload-sarif@v4` uploads `trivy-fs.sarif` to GitHub code scanning with the category `trivy-dependencies`.
+- The code scanning upload runs after the artifact step with the condition `always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)`.
+- `always()` keeps the upload active when the scan step failed, and the repository check skips fork pull requests while allowing same-repository pull requests and pushes to `main`.
+- The `trivy-fs-sarif` artifact upload remains in place as a fallback when the code scanning upload is skipped or fails.
+- Code scanning alerts from the job appear under Security -> Code scanning alerts for same-repository pull requests and `main`.
 
 ## Image scan steps in the build job
 
@@ -73,20 +87,32 @@ back: /lessons/supply-chain-and-container-scanning
           path: trivy-image.sarif
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload Trivy image SARIF
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
 ```
 
 - The excerpt is the complete Trivy scan and SARIF upload steps from the `build` job in `.github/workflows/ci.yml`.
+- The `build` job sets `permissions` with `contents: read` for checkout and `security-events: write` for the code scanning upload, replacing the top-level block.
 - The scan step sits directly after `Build image` and before `Start container and smoke test`, `Verify container user`, and the artifact export steps.
 - The mount of `/var/run/docker.sock` lets the Trivy container query the local Docker daemon and read the `lesson-server:ci` image built in the previous step.
 - The mount of the workspace at `/repo` lets Trivy write `trivy-image.sarif` into the job workspace.
 - `trivy image` scans the image layers, including the `oven/bun:1-alpine` base image packages and the dependencies copied from the build stage.
 - `--severity HIGH,CRITICAL` sets the same threshold as the dependency scan.
 - `--ignore-unfixed` excludes findings that have no published fixed version so vendor advisories without an upgrade path do not block every run.
-- `--format sarif` and `--output /repo/trivy-image.sarif` write the SARIF report for the pull request comment job.
+- `--format sarif` and `--output /repo/trivy-image.sarif` write the SARIF report for the pull request comment job and the code scanning upload.
 - `--exit-code 1` fails the step when at least one fixed high or critical finding remains.
 - Because the scan runs before the smoke tests, a vulnerable image fails the job before container startup.
-- Because the scan runs before the export and upload steps, a failed scan prevents the image tar artifact from being produced.
-- The upload step uses `if: always()` so the image SARIF report is kept even when the scan fails.
+- Because the scan runs before the smoke tests and the image artifact export, a failed scan prevents the image tar artifact from being produced.
+- The artifact upload step uses `if: always()` so the image SARIF report is kept even when the scan fails.
+- `github/codeql-action/upload-sarif@v4` uploads `trivy-image.sarif` to GitHub code scanning with the category `trivy-image`.
+- The code scanning upload runs after the artifact step with the condition `always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)`.
+- `always()` keeps the upload active when the scan step failed, and the repository check skips fork pull requests while allowing same-repository pull requests and pushes to `main`.
+- The `trivy-image-sarif` artifact upload remains in place as a fallback when the code scanning upload is skipped or fails.
+- Code scanning alerts from the job appear under Security -> Code scanning alerts for same-repository pull requests and `main`.
 
 ## Release and deploy gating
 
