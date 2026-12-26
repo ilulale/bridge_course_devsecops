@@ -201,7 +201,27 @@ test("links to the neighbouring lessons", async () => {
   const thirteenth = await (await fetch(`${base}/lessons/day-two-homework`)).text();
   expect(thirteenth).toContain('class="lesson-nav-item previous"');
   expect(thirteenth).toContain('href="/lessons/required-checks-and-debugging"');
-  expect(thirteenth).not.toContain('class="lesson-nav-item next"');
+  expect(thirteenth).toContain('class="lesson-nav-item next"');
+  expect(thirteenth).toContain('href="/lessons/shift-left-security"');
+
+  const fourteenth = await (await fetch(`${base}/lessons/shift-left-security`)).text();
+  expect(fourteenth).toContain('class="lesson-nav-item previous"');
+  expect(fourteenth).toContain('href="/lessons/day-two-homework"');
+  expect(fourteenth).toContain('class="lesson-nav-item next"');
+  expect(fourteenth).toContain('href="/lessons/secret-scanning-with-gitleaks"');
+
+  const fifteenth = await (await fetch(`${base}/lessons/secret-scanning-with-gitleaks`)).text();
+  expect(fifteenth).toContain('class="lesson-nav-item previous"');
+  expect(fifteenth).toContain('href="/lessons/shift-left-security"');
+  expect(fifteenth).toContain('class="lesson-nav-item next"');
+  expect(fifteenth).toContain('href="/lessons/static-analysis-with-semgrep"');
+  expect(fifteenth).toContain("gitleaks/gitleaks-action@v3");
+
+  const sixteenth = await (await fetch(`${base}/lessons/static-analysis-with-semgrep`)).text();
+  expect(sixteenth).toContain('class="lesson-nav-item previous"');
+  expect(sixteenth).toContain('href="/lessons/secret-scanning-with-gitleaks"');
+  expect(sixteenth).not.toContain('class="lesson-nav-item next"');
+  expect(sixteenth).toContain("semgrep scan --config auto --error");
 });
 
 test("serves case studies and links them from lesson 2", async () => {
