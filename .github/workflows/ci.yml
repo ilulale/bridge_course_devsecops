@@ -82,6 +82,168 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  semgrep-comment:
+    if: always() && github.event_name == 'pull_request'
+    needs: semgrep
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Download Semgrep SARIF report
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: semgrep-sarif
+          path: semgrep-report
+      - name: Comment Semgrep findings on pull request
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require("node:fs");
+            const marker = "<!-- semgrep-report -->";
+            const sarifPath = "semgrep-report/semgrep.sarif";
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const head = context.payload.pull_request.head.sha.slice(0, 7);
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (comment) => comment.user?.type === "Bot" && comment.body?.includes(marker),
+            );
+
+            function escapeInline(text) {
+              return String(text).replace(/`/g, "'").replace(/\s+/g, " ").trim();
+            }
+
+            function severity(level) {
+              if (level === "error") return "High";
+              if (level === "warning") return "Medium";
+              return "Low";
+            }
+
+            async function save(body) {
+              try {
+                if (existing) {
+                  await github.rest.issues.updateComment({
+                    owner,
+                    repo,
+                    comment_id: existing.id,
+                    body,
+                  });
+                } else {
+                  await github.rest.issues.createComment({
+                    owner,
+                    repo,
+                    issue_number,
+                    body,
+                  });
+                }
+              } catch (error) {
+                core.warning(`Could not write the Semgrep comment: ${error.message}`);
+              }
+            }
+
+            if (!fs.existsSync(sarifPath)) {
+              await save(
+                [
+                  marker,
+                  "## Semgrep findings",
+                  "",
+                  "The `semgrep` job did not produce a SARIF report. Check the `semgrep` job log for the scanner error.",
+                ].join("\n"),
+              );
+              return;
+            }
+
+            const sarif = JSON.parse(fs.readFileSync(sarifPath, "utf8"));
+            const findings = [];
+
+            for (const run of sarif.runs ?? []) {
+              const rules = new Map(
+                (run.tool?.driver?.rules ?? []).map((rule) => [rule.id, rule]),
+              );
+              for (const result of run.results ?? []) {
+                const rule = rules.get(result.ruleId) ?? {};
+                const location = result.locations?.[0]?.physicalLocation;
+                const uri = location?.artifactLocation?.uri ?? "unknown file";
+                const line = location?.region?.startLine;
+                const snippet = location?.region?.snippet?.text;
+                findings.push({
+                  ruleId: result.ruleId ?? rule.id ?? "unknown rule",
+                  severity: severity(result.level ?? rule.defaultConfiguration?.level),
+                  location: line ? `${uri}:${line}` : uri,
+                  message: result.message?.text ?? rule.shortDescription?.text ?? "No message.",
+                  snippet,
+                  helpUri: rule.helpUri,
+                });
+              }
+            }
+
+            if (findings.length === 0) {
+              if (existing) {
+                try {
+                  await github.rest.issues.deleteComment({ owner, repo, comment_id: existing.id });
+                } catch (error) {
+                  core.warning(`Could not remove the Semgrep comment: ${error.message}`);
+                }
+              }
+              return;
+            }
+
+            const order = { High: 0, Medium: 1, Low: 2 };
+            findings.sort((a, b) => order[a.severity] - order[b.severity]);
+
+            const lines = [
+              marker,
+              "## Semgrep findings",
+              "",
+              `The \`semgrep\` check reported ${findings.length} finding${findings.length === 1 ? "" : "s"} for commit \`${head}\`.`,
+              "",
+            ];
+
+            for (const finding of findings.slice(0, 25)) {
+              const rule = finding.helpUri
+                ? `[\`${finding.ruleId}\`](${finding.helpUri})`
+                : `\`${finding.ruleId}\``;
+              lines.push(
+                `- **${finding.severity}** \`${finding.location}\` ${rule}: ${escapeInline(finding.message)}`,
+              );
+              if (finding.snippet) {
+                lines.push(`  \`${escapeInline(finding.snippet).slice(0, 200)}\``);
+              }
+            }
+
+            if (findings.length > 25) {
+              lines.push(
+                "",
+                `Showing 25 of ${findings.length} findings. Download the \`semgrep-sarif\` artifact for the full report.`,
+              );
+            }
+
+            lines.push("", "Open the failed `semgrep` check for the scan log and SARIF artifact.");
+            await save(lines.join("\n"));
+
+  dependency-scan:
+    name: dependency-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scan dependencies with Trivy
+        run: >-
+          docker run --rm
+          -v "$PWD:/repo"
+          aquasec/trivy:latest fs
+          --scanners vuln
+          --severity HIGH,CRITICAL
+          --exit-code 1
+          /repo
+
   build:
     needs: test
     runs-on: ubuntu-latest
@@ -100,6 +262,16 @@ jobs:
           ls -lh test-reports
       - name: Build image
         run: docker build -t lesson-server:ci .
+      - name: Scan image with Trivy
+        run: >-
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:latest image
+          --scanners vuln
+          --severity HIGH,CRITICAL
+          --ignore-unfixed
+          --exit-code 1
+          lesson-server:ci
       - name: Start container and smoke test
         run: |
           docker run -d --name lesson-server -p 127.0.0.1:3000:3000 lesson-server:ci

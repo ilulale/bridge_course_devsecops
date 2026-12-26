@@ -271,12 +271,12 @@ docker pull oven/bun:1.4.5-alpine
 
 ### Dependency update
 
-- The repository declares `lodash` at `4.17.20`, which has known high-severity advisories fixed in `4.17.21`.
+- A branch that declares `lodash` at `4.17.20` has known high-severity advisories, including CVE-2021-23337 and CVE-2026-4800, fixed in `4.18.0` and later releases.
 - The dependency entry changes in `package.json`, and `bun install` rewrites `bun.lock` with the resolved version and integrity hash.
 
 ```diff
 -    "lodash": "4.17.20",
-+    "lodash": "^4.17.21",
++    "lodash": "4.18.1",
 ```
 
 ```bash

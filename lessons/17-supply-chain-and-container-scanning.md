@@ -73,9 +73,10 @@ echo $?
 
 ## Vulnerable dependency example in this application
 
-- `package.json` pins `"lodash": "4.17.20"`, and `bun.lock` resolves the same version.
+- A manifest pinned to `"lodash": "4.17.20"` and its `bun.lock` entry resolve that version.
 - Lodash 4.17.20 is affected by CVE-2021-23337, a high severity command injection in the `template` function, and CVE-2020-28500, a medium severity regular expression denial of service in `toNumber`, `trim`, and `trimEnd`.
 - Both advisories are fixed in lodash 4.17.21.
+- Trivy also reports CVE-2026-4800, a high severity arbitrary code execution flaw in template imports, fixed in lodash 4.18.0.
 - The high severity CVE-2021-23337 passes the `HIGH,CRITICAL` threshold, so `trivy fs` exits with code `1`.
 - CVE-2020-28500 is medium severity and is excluded by the severity filter, so the gated run reports only the high finding.
 
@@ -95,10 +96,10 @@ Total: 1 (HIGH: 1)
 - Upgrading with Bun updates both `package.json` and `bun.lock`.
 
 ```bash
-bun add lodash@4.17.21
+bun add lodash@4.18.1
 ```
 
-- The command changes the dependency entry to `4.17.21` and rewrites the lockfile entry with the new version and integrity hash.
+- The command changes the dependency entry to `4.18.1` and rewrites the lockfile entry with the new version and integrity hash.
 - Rerunning `trivy fs` with the same flags reports no high or critical findings and exits with code `0`.
 - A dependency with no direct vulnerable code path still needs the upgrade. Upgrading to the fixed version removes the advisory from the scan and from every image built from the commit.
 
@@ -132,79 +133,13 @@ echo $?
 
 ## Trivy in the CI workflow
 
-- The dependency scan joins `.github/workflows/ci.yml` as a `dependency-scan` job beside `test` and `gitleaks`.
+- The [Trivy in the CI workflow](/cases/trivy-workflow) page walks through the complete `dependency-scan` job and the Trivy image scan step from `.github/workflows/ci.yml`.
+- The dependency scan joins `.github/workflows/ci.yml` as a `dependency-scan` job after `semgrep-comment` and before `build`.
 - The job needs no `needs` key because it reads the lockfile from its own checkout and does not wait for tests or a build.
 - The job uses the top-level `contents: read` permission for checkout.
 - The image scan is a step in the existing `build` job directly after `docker build` and before the smoke tests and artifact export.
 - A failure in either scan fails its job and reports a failed check. The `dependency-scan` check can be added to the required checks for `main` in branch protection, and `build` is already a required check in the repository.
 - Because `release` and `deploy` run only on a push to `main` and depend on `build`, a pull request runs both scans, and a failing `build` check stops the merge. On `main`, a failing image scan stops the build job before the image reaches GHCR or Render.
-
-```yaml
-jobs:
-  dependency-scan:
-    name: dependency-scan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Scan dependencies with Trivy
-        run: >-
-          docker run --rm
-          -v "$PWD:/repo"
-          aquasec/trivy:latest fs
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --exit-code 1
-          /repo
-
-  build:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Download test reports
-        uses: actions/download-artifact@v7
-        with:
-          pattern: test-report-*
-          path: test-reports
-          merge-multiple: true
-      - name: Verify test reports
-        run: |
-          test -s test-reports/junit-1.4.0.xml
-          test -s test-reports/junit-1.4.5.xml
-          ls -lh test-reports
-      - name: Build image
-        run: docker build -t lesson-server:ci .
-      - name: Scan image with Trivy
-        run: >-
-          docker run --rm
-          -v /var/run/docker.sock:/var/run/docker.sock
-          aquasec/trivy:latest image
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --ignore-unfixed
-          --exit-code 1
-          lesson-server:ci
-      - name: Start container and smoke test
-        run: |
-          docker run -d --name lesson-server -p 127.0.0.1:3000:3000 lesson-server:ci
-          for attempt in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:3000/health > /dev/null 2>&1 && break
-            sleep 1
-          done
-          curl -fsS http://127.0.0.1:3000/health
-          curl -fsS http://127.0.0.1:3000/lessons/containers-and-images > /dev/null
-      - name: Verify container user
-        run: test "$(docker run --rm lesson-server:ci id -u)" = "1000"
-      - name: Stop container
-        if: always()
-        run: docker rm -f lesson-server
-```
-
-- The scan step sits before the smoke tests, so a vulnerable image fails fast without spending time starting the container.
-- `actions/checkout@v5` matches the checkout version already used by `build`.
-- The `aquasec/trivy:latest` tag tracks the current Trivy release. Pinning a specific version tag makes the vulnerability database and CLI behavior reproducible between runs.
-- Docker socket access is available on GitHub-hosted Ubuntu runners, so the Trivy container can query the image built in the previous step.
-- The existing `test`, `gitleaks`, `release`, and `deploy` jobs stay unchanged.
 
 ## Interpreting and clearing findings
 
