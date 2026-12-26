@@ -1,21 +1,30 @@
 ---
-title: "Day 2 homework: Render deployment and approval gate"
+title: "Day 2 homework: full CI/CD pipeline and Render deployment"
 order: 13
 ---
 
-# Day 2 homework: Render deployment and approval gate
+# Day 2 homework: full CI/CD pipeline and Render deployment
 
-## How Render deployment works
+## Pipeline behavior
 
-- GitHub Actions builds the container image and pushes it to GitHub Container Registry during the `release` job.
-- A Render web service runs the application from that published image.
-- Render exposes the service on an HTTPS URL and routes traffic to the container port from the `PORT` environment variable.
-- Render checks the `/health` endpoint before marking a deploy healthy.
-- Render provides a deploy hook URL that starts a new deploy when it receives a `POST` request.
-- The deploy hook URL is a secret because any request to it starts a deployment.
-- A GitHub environment adds protection rules and environment secrets to the deploy job.
-- Required reviewers pause the deploy job until a reviewer approves or rejects it.
-- The deploy job reads the environment secret only after approval and calls the Render deploy hook.
+- A workflow trigger decides when a run starts.
+- The `pull_request` trigger runs checks for a proposed change before merge.
+- The `push` trigger runs checks and release steps after a change reaches `main`.
+- The `workflow_dispatch` trigger starts a run manually from the Actions tab.
+- A job runs on a fresh runner, so files from one job do not appear in another job without an artifact.
+- The `test` job runs one matrix leg per Bun version and installs dependencies from the lockfile.
+- The dependency cache stores the Bun install cache under a key built from the runner OS, Bun version, and `bun.lock` hash.
+- The `test` job runs Biome for lint and Bun tests for behavior.
+- The test step writes JUnit XML reports that helpers upload as workflow artifacts.
+- The `build` job waits for every test leg with `needs: test`.
+- The `build` job downloads the test reports, builds the image from the root Dockerfile, starts the container, checks `/health`, checks a lesson page, checks the non-root user ID, and exports the image as an artifact.
+- The `release` job waits for the build with `needs: build` and runs only on a push to `main`.
+- The release job uses `GITHUB_TOKEN` with `packages: write` to push the image to GHCR with the full commit SHA tag and the `latest` tag.
+- The release job also publishes a GitHub release with the image archive attached.
+- A pull request run skips the release job because the condition requires a push to `main`.
+- A `deploy` job waits for the release with `needs: release`, selects the `production` environment, and calls a Render deploy hook.
+- The `production` environment requires a reviewer before the deploy job can read its secret and call the hook.
+- Render runs the application from the published `latest` image and reports service health through `/health`.
 
 ## Starting repository
 
@@ -35,8 +44,8 @@ git push --force-with-lease origin main
 ```
 
 - The `day_two_hw` branch contains the application, Dockerfile, `.dockerignore`, tests, and a workflow with `test`, `build`, and `release` jobs.
-- It does not contain the `deploy` job, the `production` environment, or Render configuration.
-- The push to `main` runs the `test`, `build`, and `release` jobs and publishes `ghcr.io/<group>/<repo>:latest` and the commit SHA tag.
+- The workflow already covers triggers, lint, unit tests, caching, the Bun version matrix, test report artifacts, image build, token-based GHCR login, image tags, and the release asset.
+- It does not contain the `deploy` job, the `workflow_dispatch` trigger, the `production` environment, required status checks, or Render configuration.
 
 ## Render web service
 
@@ -61,15 +70,16 @@ git push --force-with-lease origin main
 - Keep the deploy hook URL out of committed files, issues, and chat messages.
 - The secret is available only to jobs that use the `production` environment.
 
-## Deploy job
+## Deploy job and manual trigger
 
 - Create a feature branch from `main`.
 
 ```bash
-git switch -c feature/day2-render-deploy
+git switch -c feature/day2-pipeline
 ```
 
 - Open `.github/workflows/ci.yml`.
+- Add `workflow_dispatch:` under `on:` so a run can start manually from the Actions tab.
 - Add a `deploy` job after `release`.
 - Make the job run only on a push to `main` and depend on `release` with `needs: release`.
 - Assign the `production` environment to the job with `environment: production`.
@@ -78,17 +88,20 @@ git switch -c feature/day2-render-deploy
 - Call the deploy hook with `curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null`.
 - Keep the secret out of the workflow file and out of direct command arguments.
 - Use the job structure from [Secrets, environments, and Render deployment](/lessons/secrets-and-environments).
+- Validate the edited workflow in [GitHub Actions workflow validator](/validators/github-actions).
 - Commit the workflow change with a short imperative message.
 
 ```bash
 git add .github/workflows/ci.yml
-git commit -m "Add Render deploy job to CI"
-git push -u origin feature/day2-render-deploy
+git commit -m "Add Render deploy job and manual trigger"
+git push -u origin feature/day2-pipeline
 ```
 
-- Open a pull request from `feature/day2-render-deploy` into `main`.
-- Describe the deploy job change and list the workflow validator result.
+- Open a pull request from `feature/day2-pipeline` into `main`.
+- Describe the workflow change and include the validator result.
 - Request a review from one group member.
+- Confirm the pull request run starts `test (1.4.0)`, `test (1.4.5)`, and `build`.
+- Confirm the pull request run skips `release` and `deploy`.
 - Approve and merge the pull request into `main`.
 
 ## Deployment approval
@@ -99,18 +112,117 @@ git push -u origin feature/day2-render-deploy
 - Open the deployment review, select `production`, and approve the deployment.
 - Confirm the deploy job runs the `curl` step successfully.
 - Confirm the Render dashboard shows a new deploy event.
-- Reject a later deployment from another push to `main` and confirm no new Render deploy starts.
+- Confirm the workflow log does not display the deploy hook URL.
+- Push a small documentation change through a second pull request and merge it.
+- Reject the deployment on that second run and confirm no new Render deploy starts.
+- Confirm the Render service remains on the previously approved release.
 
-## Verification
+## Required checks and failure debugging
 
-- The fork has a `production` environment with required reviewers and a `main` branch rule.
-- The environment stores `RENDER_DEPLOY_HOOK_URL` as an environment secret.
-- The `deploy` job uses `environment: production`, `needs: release`, and `permissions: contents: read`.
-- A workflow run on `main` passes `test`, `build`, and `release`, then pauses on `deploy` for approval.
-- Approval triggers a Render deploy and the Render service becomes healthy.
-- The Render service URL returns `{"ok":true}` on `/health` and `200` on a lesson page.
-- A rejected deployment leaves the Render service on the previous release.
-- The workflow log replaces the deploy hook URL with `***`.
+- Open repository Settings, then Branches, then Add branch protection rule.
+- Set the branch name pattern to `main`.
+- Enable Require a pull request before merging.
+- Enable Require status checks to pass before merging.
+- Select `test (1.4.0)`, `test (1.4.5)`, and `build`.
+- Save the rule.
+- Create a temporary branch from `main`.
+
+```bash
+git switch main
+git pull
+git switch -c experiment/break-frontmatter
+```
+
+- Open `src/lessons.js` and change the `slice(4, end)` call in `splitFrontmatter` to `slice(5, end)`.
+
+```diff
+- return [Bun.YAML.parse(raw.slice(4, end)) ?? {}, raw.slice(end + 5)];
++ return [Bun.YAML.parse(raw.slice(5, end)) ?? {}, raw.slice(end + 5)];
+```
+
+- Run the unit tests locally.
+
+```bash
+bun test test/unit.test.js
+```
+
+- Commit and push the branch, then open a pull request into `main`.
+
+```bash
+git add src/lessons.js
+git commit -m "Break frontmatter slicing"
+git push -u origin experiment/break-frontmatter
+```
+
+- Confirm `test (1.4.0)` and `test (1.4.5)` fail and the `build` check is skipped.
+- Confirm required checks block the merge button and the `release` and `deploy` jobs do not run.
+- Open the failed test job log and read the failing assertion, expected value, received value, and file line.
+- Restore the correct slice offset in `src/lessons.js`.
+- Run the tests and the linter locally.
+
+```bash
+bun test
+bun run lint
+```
+
+- Commit the fix and push it to the same branch.
+
+```bash
+git add src/lessons.js
+git commit -m "Restore frontmatter slice offset"
+git push
+```
+
+- Confirm the new workflow run passes both matrix legs and the build job.
+- Confirm the merge button becomes available after the required checks succeed.
+- Close the experiment pull request without merging it.
+
+## Pipeline verification
+
+### Triggers and job graph
+
+- Open the Actions tab and run the workflow manually with `workflow_dispatch`.
+- Confirm the manual run executes the test matrix and build jobs.
+- Confirm the manual run skips the release and deploy jobs because those jobs require a push to `main`.
+- Confirm a pull request run executes `test (1.4.0)`, `test (1.4.5)`, and `build`.
+- Confirm a push to `main` executes all jobs in order: test matrix, build, release, deploy.
+- Confirm the job graph shows `build` waiting for both test legs, `release` waiting for build, and `deploy` waiting for release.
+
+### Cache, matrix, and artifacts
+
+- Open a later test job log and inspect the `Restore Bun install cache` step.
+- Confirm the cache key uses the runner OS, the Bun version from the matrix, and the `bun.lock` hash.
+- Confirm one Bun version reports a cache restore and another run reports a cache save or restore.
+- Confirm the matrix runs `test (1.4.0)` and `test (1.4.5)` in parallel.
+- Confirm the matrix uses `fail-fast: false`.
+- Download `test-report-1.4.0` and `test-report-1.4.5` from the workflow run artifacts.
+- Open both JUnit XML files and confirm they contain test results.
+- Download the `lesson-server-image` artifact from the build job.
+- Download the release archive from the repository Releases page.
+
+### Image build and token permissions
+
+- Open the build job log and confirm the image builds, the container starts, `/health` returns success, the lesson route returns success, and the non-root user check passes.
+- Inspect the workflow permissions and confirm the top-level token has `contents: read`.
+- Confirm only the release job has `packages: write`.
+- Confirm the release job logs in with `${{ github.token }}` and no personal access token is stored in the repository.
+- Confirm the GHCR package lists the full commit SHA tag and the `latest` tag.
+- Confirm a pull request run does not push an image and does not publish a release.
+- Pull the pushed image by its SHA tag and confirm the image runs as user ID `1000`.
+
+```bash
+docker pull ghcr.io/<group>/<repo>:<commit-sha>
+docker run --rm ghcr.io/<group>/<repo>:<commit-sha> id -u
+```
+
+### Deployment gate and logs
+
+- Confirm the `production` environment lists a required reviewer and restricts deployment branches to `main`.
+- Confirm the deploy job references the environment secret `RENDER_DEPLOY_HOOK_URL`.
+- Confirm an approved run calls Render and a rejected run does not.
+- Confirm the deploy job fail behavior and the `test`, `build`, and `release` jobs remain independent of the Render secret.
+- Confirm the workflow logs and uploaded artifacts contain no deploy hook URL.
+- Confirm the Render `/health` endpoint returns `{"ok":true}` and a lesson page returns `200`.
 
 ```bash
 curl -fsS https://<service>.onrender.com/health
@@ -119,9 +231,13 @@ curl -o /dev/null -w '%{http_code}\n' https://<service>.onrender.com/lessons/cou
 
 ## Submission
 
-- Fork repository URL and the `main` branch commit SHA.
-- Link to the merged pull request that adds the `deploy` job.
-- Link to the approved workflow run and the rejected workflow run.
-- Render service URL and the output of the `/health` request.
-- Screenshot or text output showing the Render deploy event.
-- Short explanation of why the deploy job waits for review and why the deploy hook URL is an environment secret.
+- Fork repository URL, `main` commit SHA, and the `day_two_hw` starter branch used.
+- Link to the merged pull request that adds `workflow_dispatch` and the `deploy` job.
+- Link to the workflow validator result for the edited workflow.
+- Link to the approved deployment run and the rejected deployment run.
+- Link to the failing pull request run for the broken frontmatter slice and the green run after the fix.
+- Screenshot or log excerpt showing both matrix legs and the cache restore step.
+- List of downloaded artifacts and release asset.
+- GHCR package URL with the SHA and `latest` tags.
+- Render service URL, `/health` output, and lesson page status code.
+- Short explanation of triggers, job dependencies, cache keys, artifacts, `GITHUB_TOKEN` permissions, environment secrets, and required checks.
