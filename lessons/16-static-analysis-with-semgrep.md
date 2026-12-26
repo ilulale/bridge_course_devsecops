@@ -40,11 +40,14 @@ order: 16
 - Semgrep analyses each file with the parser for its detected language.
 - A ruleset is a named collection of rules stored in the Semgrep Registry.
 - The `p/javascript` ruleset contains rules for JavaScript and TypeScript code.
-- The `p/default` ruleset contains rules across many supported languages.
-- Passing `--config auto` lets Semgrep detect the languages in the repository and load matching registry rules.
+- The `p/default` ruleset contains rules across supported languages, including JavaScript and TypeScript.
+- Passing `--config` more than once loads each ruleset in the same scan.
+- The scan uses `--config p/javascript` and `--config p/default`.
+- Explicit registry rulesets need no Semgrep account, token, or language detection.
 - Semgrep skips files matched by `.gitignore` and its default ignore patterns, including `node_modules/`, `dist/`, `build/`, `test/`, and `tests/`.
-- The `semgrep/semgrep` container image includes the Semgrep CLI, so a CI job can run the scanner without installing Python or Semgrep on the runner.
+- The `semgrep/semgrep:1.190.0` container image pins the Semgrep CLI version, so the CI job needs no Python or Semgrep installation on the runner.
 - The `semgrep scan` command runs rules supplied with `--config` and needs no account or token.
+- Setting `SEMGREP_SEND_METRICS` to `off` disables usage metrics upload during the scan.
 - The `semgrep ci` command loads organization policy from Semgrep AppSec Platform and needs a platform token.
 
 ## Injection patterns in the source
@@ -57,7 +60,7 @@ order: 16
 
 - `eval` parses and executes a string as JavaScript in the current scope.
 - When the string contains request data, an attacker can execute arbitrary JavaScript with the process permissions.
-- A rule such as `javascript.lang.security.detect-eval-with-expression.detect-eval-with-expression` flags `eval` called with a non-constant expression.
+- A rule such as `javascript.browser.security.eval-detected.eval-detected` flags dynamic `eval` calls.
 - The pattern below passes the `expression` query parameter directly into `eval`.
 
 ```js
@@ -89,42 +92,49 @@ await db.query("SELECT * FROM lessons WHERE slug = ?", [slug]);
 
 ## Semgrep in the CI workflow
 
-- The `semgrep` job is added to `.github/workflows/ci.yml` beside the existing `test` and `build` jobs.
+- The `semgrep` job is added to `.github/workflows/ci.yml` beside the existing `test`, `gitleaks`, and `build` jobs.
 - The workflow already runs on `pull_request` to `main` and on `push` to `main`, so the job reports a check on every pull request and scans the default branch after merge.
 - The top-level `permissions` block grants `contents: read`. The job needs that permission for checkout and no write permission for a community edition scan.
-- The job has no `needs` dependency, so it runs in parallel with `test`.
-- The job uses the `semgrep/semgrep` container image and runs `semgrep scan --config auto --error`.
+- The job has no `needs` dependency, so it runs in parallel with the other jobs.
+- The job uses the pinned `semgrep/semgrep:1.190.0` container image and runs `semgrep scan --config p/javascript --config p/default --error --sarif --sarif-output=semgrep.sarif src public`.
 
 ```yaml
-on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-
-permissions:
-  contents: read
-
-jobs:
   semgrep:
     name: semgrep
     runs-on: ubuntu-latest
     container:
-      image: semgrep/semgrep
+      image: semgrep/semgrep:1.190.0
+    env:
+      SEMGREP_SEND_METRICS: "off"
     steps:
       - uses: actions/checkout@v6
       - name: Scan source with Semgrep
-        run: semgrep scan --config auto --error
+        run: semgrep scan --config p/javascript --config p/default --error --sarif --sarif-output=semgrep.sarif src public
+      - name: Upload Semgrep SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          if-no-files-found: warn
+          retention-days: 7
 ```
 
-- `container.image` starts the job inside the official Semgrep image with the `semgrep` command on the path.
+- The excerpt shows the complete `semgrep` job from `.github/workflows/ci.yml`.
+- `container.image` starts the job inside the official Semgrep image at version `1.190.0` with the `semgrep` command on the path.
+- `SEMGREP_SEND_METRICS` set to `off` disables metrics upload for the registry rulesets.
 - `actions/checkout@v6` clones the pull request commit into the container working directory.
-- `--config auto` selects registry rules for the languages found in the repository.
+- `--config p/javascript` loads the JavaScript and TypeScript ruleset.
+- `--config p/default` loads the broader community ruleset that includes the `eval` detection rule.
+- The targets `src` and `public` limit the scan to the application JavaScript source.
 - `--error` makes `semgrep scan` finish with exit code 1 when any finding is reported.
 - Without `--error`, `semgrep scan` finishes with exit code 0 when the scan completes even if it reports findings.
+- `--sarif` selects SARIF output and `--sarif-output=semgrep.sarif` writes the report to that file in the container workspace.
 - A non-zero exit fails the step, fails the job, and reports a failed `semgrep` check on the commit.
+- The `Upload Semgrep SARIF artifact` step runs with `if: always()`, so the report is uploaded even when the scan fails.
+- The artifact is named `semgrep-sarif` and remains available for seven days.
 - A scan error such as an invalid config also exits non-zero and fails the job.
-- Semgrep findings appear in the `Scan source with Semgrep` step log of the failed job.
+- Semgrep findings appear in the `Scan source with Semgrep` step log of the failed job and in the uploaded `semgrep.sarif` file.
 - The [first CI workflow](/lessons/first-ci-workflow) lesson covers the existing workflow structure that the job joins.
 
 ## Required status check
@@ -138,29 +148,24 @@ jobs:
 
 ## Running Semgrep locally
 
-- Install the Semgrep CLI with `pipx` on a development machine.
+- Run the same pinned container image from the repository root.
 
 ```bash
-pipx install semgrep
-semgrep --version
+docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src semgrep/semgrep:1.190.0 semgrep scan --config p/javascript --config p/default --error src public
+echo $?
 ```
 
-- Run the same scan configuration from the repository root.
-
-```bash
-semgrep scan --config auto --error
-```
-
-- The command uses the same `--config auto` and `--error` flags as the CI job.
+- The volume mount makes the repository available at `/src` inside the container.
+- The command uses the same image version, rulesets, metrics setting, targets, and `--error` flag as the CI job.
 - A clean result exits with code 0 and prints no findings.
 - A finding prints the rule, severity, message, file, line, and code, then exits with code 1.
 - To scan one file while iterating, pass the path as the target.
 
 ```bash
-semgrep scan --config auto --error src/routes/cases.js
+docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src semgrep/semgrep:1.190.0 semgrep scan --config p/javascript --config p/default --error src/routes/cases.js
 ```
 
-- Local runs and CI runs can differ if the local CLI version, ruleset contents, or ignored paths differ. Run `semgrep --version` and compare it with the job log when results differ.
+- Local runs and CI runs can differ if the rulesets change or the local image version differs from the job image. Compare `semgrep --version` output inside the container with the job log when results differ.
 - The CLI can also run a single rule file with `--config path/to/rule.yaml`.
 
 ## Planted vulnerability on a branch
@@ -187,7 +192,7 @@ cases.get("/cases/evaluate", (req, res) => {
 - Run the scan locally before committing to confirm the finding and the exit code.
 
 ```bash
-semgrep scan --config auto --error src/routes/cases.js
+docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src semgrep/semgrep:1.190.0 semgrep scan --config p/javascript --config p/default --error src/routes/cases.js
 echo $?
 ```
 
@@ -207,6 +212,7 @@ git push -u origin feature/planted-eval
 
 - Open the pull request Checks tab and select the failed `semgrep` job.
 - Expand the `Scan source with Semgrep` step.
+- The `semgrep-sarif` artifact upload holds the same finding in SARIF format.
 - The finding names the rule identifier, the severity, and a message that describes the risk.
 - The location points to the line in `src/routes/cases.js` containing `eval(req.query.expression)`.
 - The code excerpt shows the matched expression.
@@ -237,7 +243,7 @@ git push -u origin feature/planted-eval
 - Run the local scan again after the edit.
 
 ```bash
-semgrep scan --config auto --error src/routes/cases.js
+docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src" -w /src semgrep/semgrep:1.190.0 semgrep scan --config p/javascript --config p/default --error src/routes/cases.js
 ```
 
 - With the `eval` removed, the command exits with code 0 and reports no finding.
@@ -261,11 +267,11 @@ git push
 - If the code is unsafe, fix the code. A suppression leaves the vulnerability in place.
 - If the finding is a false positive, prefer a narrow rule adjustment or a scoped inline suppression.
 - An inline suppression is a comment containing `nosemgrep: RULE_ID` on the matching line or the line before it.
-- The rule identifier in a multi-rule config must include its rule namespace, for example `javascript.lang.security.detect-eval-with-expression.detect-eval-with-expression`.
+- The rule identifier in a multi-rule config must include its rule namespace, for example `javascript.browser.security.eval-detected.eval-detected`.
 - Add a comment beside the suppression that states why the match is safe so reviewers can verify the decision.
 
 ```js
-// nosemgrep: javascript.lang.security.detect-eval-with-expression.detect-eval-with-expression
+// nosemgrep: javascript.browser.security.eval-detected.eval-detected
 const value = eval(CONSTANT_EXPRESSION);
 ```
 
@@ -276,6 +282,8 @@ const value = eval(CONSTANT_EXPRESSION);
 
 ## SARIF output
 
-- `semgrep scan --sarif --sarif-output=semgrep.sarif` writes findings in the SARIF format used by code scanning tools.
-- Uploading SARIF to GitHub code scanning requires the `security-events: write` permission, which a plain scanning job does not need.
+- The `semgrep` job passes `--sarif --sarif-output=semgrep.sarif` to write findings in the SARIF format used by code scanning tools.
+- The `Upload Semgrep SARIF artifact` step uploads `semgrep.sarif` as the `semgrep-sarif` workflow artifact with `if: always()`, so a failed scan still leaves a report for triage.
+- The artifact is available for download from the workflow run page and needs no extra permission because it belongs to the workflow run.
+- Uploading SARIF to GitHub code scanning requires the `security-events: write` permission, which the `semgrep` job does not request.
 - SARIF file handling and code scanning upload are covered in the later SARIF lesson.

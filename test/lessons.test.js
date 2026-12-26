@@ -220,8 +220,9 @@ test("links to the neighbouring lessons", async () => {
   const sixteenth = await (await fetch(`${base}/lessons/static-analysis-with-semgrep`)).text();
   expect(sixteenth).toContain('class="lesson-nav-item previous"');
   expect(sixteenth).toContain('href="/lessons/secret-scanning-with-gitleaks"');
-  expect(sixteenth).not.toContain('class="lesson-nav-item next"');
-  expect(sixteenth).toContain("semgrep scan --config auto --error");
+  expect(sixteenth).toContain('class="lesson-nav-item next"');
+  expect(sixteenth).toContain('href="/lessons/supply-chain-and-container-scanning"');
+  expect(sixteenth).toContain("semgrep scan --config p/javascript --config p/default --error");
 });
 
 test("serves case studies and links them from lesson 2", async () => {
