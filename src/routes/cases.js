@@ -27,6 +27,11 @@ cases.get("/cases/:slug/raw", async (req, res, next) => {
   }
 });
 
+cases.get("/cases/evaluate", (req, res) => {
+  const value = eval(req.query.expression);
+  res.json({ value });
+});
+
 cases.get("/cases/:slug", async (req, res, next) => {
   try {
     const page = (await getCases()).find((item) => item.slug === req.params.slug);
