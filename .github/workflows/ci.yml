@@ -352,12 +352,14 @@ jobs:
       pull-requests: write
     steps:
       - name: Download dependency SARIF report
+        if: needs['dependency-scan'].result != 'skipped'
         continue-on-error: true
         uses: actions/download-artifact@v7
         with:
           name: trivy-fs-sarif
           path: trivy-reports
       - name: Download image SARIF report
+        if: needs.build.result != 'skipped'
         continue-on-error: true
         uses: actions/download-artifact@v7
         with:

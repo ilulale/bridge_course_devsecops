@@ -144,6 +144,7 @@ echo $?
 - Both SARIF uploads use `if: always()` so findings remain available when a scan fails.
 - The `trivy-comment` job runs on pull requests after `dependency-scan` and `build` with `needs: [dependency-scan, build]`.
 - The comment job posts one sticky pull request comment with both dependency and image findings, grouped by scan and sorted by severity.
+- The comment job skips a download when the job that produces that report was skipped. A skipped `build` job has no `trivy-image-sarif` artifact, so the image download is skipped and the comment notes the missing report.
 - Each finding in the comment includes severity, package and installed version, file and line, vulnerability link, description, and fixed version.
 - A clean scan removes the old comment, and a repeated push updates the existing comment instead of adding another one.
 - A failure in either scan fails its job and reports a failed check. The `dependency-scan` check can be added to the required checks for `main` in branch protection, and `build` is already a required check in the repository.

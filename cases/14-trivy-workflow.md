@@ -127,6 +127,7 @@ back: /lessons/supply-chain-and-container-scanning
 - The `trivy-comment` job runs after `dependency-scan` and `build` with `needs: [dependency-scan, build]`.
 - `if: always() && github.event_name == 'pull_request'` runs the comment job even when either scan failed or `build` was skipped.
 - The job downloads the `trivy-fs-sarif` and `trivy-image-sarif` artifacts into `trivy-reports`.
+- A download step is skipped when the job that produces its artifact was skipped. A skipped `build` job produces no `trivy-image-sarif`, so the image download is skipped and the comment reports the missing image report.
 - `actions/github-script@v9` reads `trivy-reports/trivy-fs.sarif` and `trivy-reports/trivy-image.sarif` and combines their findings into one comment.
 - The comment starts with the hidden marker `<!-- trivy-report -->`.
 - Each finding shows severity, package and installed version, file and line, vulnerability link, description, and fixed version.
